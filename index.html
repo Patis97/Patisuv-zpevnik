@@ -1131,7 +1131,7 @@ let allMode=false;
 function modeUI(){$('#cfgBtn').hidden=allMode;
   const h=$('#bookTop').previousElementSibling;if(h)h.textContent=allMode?'Nejhranější ze všech zpěvníků':'Nejhranější v tomto zpěvníku'}
 async function activateAll(){
-  allMode=true;st.all=true;save();artistFilter='';navMark();
+  stopScroll();allMode=true;st.all=true;save();artistFilter='';navMark();
   $('#songView').hidden=true;$('#listView').hidden=false;$('#cfg').hidden=true;$('#perm').hidden=true;msg('');modeUI();
   $('#bhead').style.setProperty('--bc','var(--ink)');$('#bkName').textContent='Skladby';
   const locked=[];
@@ -1144,7 +1144,7 @@ async function activateAll(){
 }
 function items(){return allMode?books.flatMap(b=>(b.songs||[]).map(n=>({...split(n),bid:b.id}))):((book&&book.songs)||[]).map(n=>({...split(n),bid:book.id}))}
 async function activate(id){
-  allMode=false;st.all=false;modeUI();navMark();
+  stopScroll();allMode=false;st.all=false;modeUI();navMark();
   book=bookById(id)||books[0];st.book=book.id;save();
   if(book.inst){st.inst=book.inst;segSet('.inst',st.inst)}
   $('#songView').hidden=true;$('#listView').hidden=false;$('#cfg').hidden=true;$('#cfgBtn').setAttribute('aria-expanded','false');msg('');
@@ -1770,6 +1770,7 @@ setSpeed(st.speed);
 speed.addEventListener('input',()=>{setSpeed(speed.value);settingsChanged()});
 function tick(t){
   if(!running)return;
+  if(st.tab!=='books'||$('#songView').hidden){stopScroll();return}
   const dt=lastT?Math.min(100,t-lastT)/1000:0;lastT=t;
   acc+=(2+st.speed*0.6)*dt;const step=Math.floor(acc);
   if(step>=1){acc-=step;
