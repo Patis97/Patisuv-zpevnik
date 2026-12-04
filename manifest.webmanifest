@@ -1,0 +1,16 @@
+{
+  "name": "Patisův zpěvník",
+  "short_name": "Zpěvník",
+  "description": "Osobní zpěvník s akordy, transpozicí, kapodastrem, ladičkou a metronomem.",
+  "lang": "cs",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e9d6b6",
+  "theme_color": "#7a4c20",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
