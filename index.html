@@ -30,6 +30,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .brand svg{width:30px;height:30px}
 .now{font-size:14px;color:var(--mut);display:flex;gap:6px 14px;flex-wrap:wrap}
 .now b{color:var(--ink);font-variant-numeric:tabular-nums}
+body[data-tab=home] .now{display:none}
 .app{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - 56px)}
 .side{background:var(--card);padding:14px 10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line)}
 .side button{display:flex;gap:12px;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;color:var(--mut);background:none;border:0;font:600 15px Nunito,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}
