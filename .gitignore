@@ -1,0 +1,9 @@
+# Písničky a osobní data se na GitHub nenahrávají
+*.txt
+*.cho
+*.chopro
+*.chordpro
+*.pdf
+zpevnik-data.json
+zpevnik-zaloha-*.json
+pisnicky/
