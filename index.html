@@ -123,6 +123,8 @@ input.in{height:44px;border:1px solid var(--line);border-radius:12px;padding:0 1
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
 .gl button{min-height:48px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);text-align:left;cursor:pointer;font:500 15px Inter;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .gl button:hover{border-color:var(--red)}
+.gl .bd{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.bchip i{border:1px solid var(--line)}
 .gl button small{color:var(--mut);font-size:12px;white-space:nowrap}
 .gl button[aria-current=true]{border-color:var(--red);background:var(--soft);font-weight:600}
 .lview{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start;margin-top:14px}
@@ -881,10 +883,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if
 // ---------- songbooks UI ----------
 function swatches(el,val,onPick){el.innerHTML=COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-pressed="${c===val}" aria-label="Barva"></button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of el.children)x.setAttribute('aria-pressed',x===b);onPick(b.dataset.c)}}
 function renderBookbar(){
-  $('#bookbar').innerHTML=books.map(b=>`<button class="bchip" data-b="${b.id}" aria-pressed="${book&&b.id===book.id}"><i style="background:${b.color}"></i>${esc(b.name)}<small>${(b.songs||[]).length}</small></button>`).join('')+`<button class="bchip add" id="addBook">+ Nový zpěvník</button>`;
+  const total0=books.reduce((s,b)=>s+(b.songs||[]).length,0);
+  $('#bookbar').innerHTML=`<button class="bchip" data-b="__all" aria-pressed="${allMode}"><i style="background:conic-gradient(${books.map((b,i)=>b.color+' '+(i*100/books.length)+'% '+((i+1)*100/books.length)+'%').join(',')})"></i>Všechny písničky<small>${total0}</small></button>`+books.map(b=>`<button class="bchip" data-b="${b.id}" aria-pressed="${!allMode&&book&&b.id===book.id}"><i style="background:${b.color}"></i>${esc(b.name)}<small>${(b.songs||[]).length}</small></button>`).join('')+`<button class="bchip add" id="addBook">+ Nový zpěvník</button>`;
   const total=books.reduce((s,b)=>s+(b.songs||[]).length,0);$('#navCount').textContent=total||'';
 }
-$('#bookbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addBook'){openNewBook();return}activate(b.dataset.b)});
+$('#bookbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addBook'){openNewBook();return}if(b.dataset.b==='__all'){activateAll();return}activate(b.dataset.b)});
 let nb={color:COLORS[0],inst:'g'};
 function openNewBook(){nb={color:COLORS[books.length%COLORS.length],inst:st.inst};$('#newBook').hidden=false;$('#nbName').value='';swatches($('#nbColor'),nb.color,c=>nb.color=c);segSet('#nbInst',nb.inst);$('#nbFolder').hidden=!FS;$('#nbName').focus()}
 $('#nbInst').onclick=e=>{const b=e.target.closest('button');if(b){nb.inst=b.dataset.v;segSet('#nbInst',nb.inst)}};
@@ -897,7 +900,23 @@ $('#nbFolder').onclick=async()=>{
 };
 const msg=t=>{$('#msg').textContent=t};
 const smsg=t=>{$('#smsg').textContent=t};
+let allMode=false;
+function modeUI(){$('#newSong').hidden=allMode;$('#imp').parentElement.hidden=allMode;$('#cfgBtn').hidden=allMode;
+  const h=$('#bookTop').previousElementSibling;if(h)h.textContent=allMode?'Nejhranější ze všech zpěvníků':'Nejhranější v tomto zpěvníku'}
+async function activateAll(){
+  allMode=true;st.all=true;save();artistFilter='';
+  $('#songView').hidden=true;$('#listView').hidden=false;$('#cfg').hidden=true;$('#perm').hidden=true;msg('');modeUI();
+  $('#bhead').style.setProperty('--bc','var(--ink)');$('#bkName').textContent='Všechny písničky';
+  const locked=[];
+  await Promise.all(books.map(async b=>{try{b.songs=await listNames(b)}catch(e){if(e.perm)locked.push(b.name)}}));saveBooks();
+  const it=items();
+  $('#bkInfo').textContent=`${it.length} ${plural(it.length,'písnička','písničky','písniček')} · ${new Set(it.map(s=>norm(s.artist)).filter(Boolean)).size} interpretů · ${books.length} ${plural(books.length,'zpěvník','zpěvníky','zpěvníků')}`;
+  if(locked.length)msg('Bez povolení přístupu ke složce chybí písničky ze zpěvníku: '+locked.join(', ')+'. Otevři ho a klikni na Povolit přístup.');
+  renderBookbar();renderList();renderQuick();
+}
+function items(){return allMode?books.flatMap(b=>(b.songs||[]).map(n=>({...split(n),bid:b.id}))):((book&&book.songs)||[]).map(n=>({...split(n),bid:book.id}))}
 async function activate(id){
+  allMode=false;st.all=false;modeUI();
   book=bookById(id)||books[0];st.book=book.id;save();
   if(book.inst){st.inst=book.inst;segSet('.inst',st.inst)}
   $('#songView').hidden=true;$('#listView').hidden=false;$('#cfg').hidden=true;$('#cfgBtn').setAttribute('aria-expanded','false');msg('');
@@ -916,25 +935,30 @@ async function refreshBook(){
     if(e.perm){$('#perm').hidden=false;$('#permName').textContent=b.folder||'';}
     else msg('Zpěvník nejde načíst: '+e.message);
   }
+  if(allMode){renderBookbar();renderList();renderQuick();return}
   $('#bkInfo').textContent=`${(b.songs||[]).length} ${plural((b.songs||[]).length,'písnička','písničky','písniček')} · ${new Set((b.songs||[]).map(n=>norm(split(n).artist)).filter(Boolean)).size} interpretů · `+(b.kind==='folder'?'složka '+(b.folder||''):'uloženo v prohlížeči');
   renderBookbar();renderList();renderQuick();
 }
 $('#permBtn').onclick=async()=>{try{await dirOf(book,true);await refreshBook()}catch(e){msg('Přístup nebyl povolen.')}};
 let artistFilter='';
 function renderList(){
-  const box=$('#songs'),names=book.songs||[];
+  const box=$('#songs'),all=items();
   const q=norm($('#filter').value.trim()),by=st.by||'all';
-  let f=names.map(split).filter(s=>(!artistFilter||norm(s.artist)===artistFilter)&&(!q||(by!=='title'&&norm(s.artist).includes(q))||(by!=='artist'&&norm(s.title).includes(q))));
+  let f=all.filter(s=>(!artistFilter||norm(s.artist)===artistFilter)&&(!q||(by!=='title'&&norm(s.artist).includes(q))||(by!=='artist'&&norm(s.title).includes(q))));
   segSet('#by',by);segSet('#sort',st.sort);
-  if(!f.length){box.innerHTML=`<p class="empty">${names.length?'Nic nenalezeno.':'Zpěvník je prázdný – přidej písničku nebo naimportuj soubory či PDF ze YouSongs.'}</p>`;$('#alpha').innerHTML='';return}
-  const plays=n=>(stats.songs[book.id+'|'+n]||{}).n||0;
-  const btn=s=>`<button data-n="${esc(s.n)}">${esc(s.title)}${plays(s.n)?`<small>${plays(s.n)}×</small>`:''}</button>`;
+  if(!f.length){box.innerHTML=`<p class="empty">${all.length?'Nic nenalezeno.':'Zpěvník je prázdný – přidej písničku nebo naimportuj soubory či PDF ze YouSongs.'}</p>`;$('#alpha').innerHTML='';return}
+  const plays=s=>(stats.songs[s.bid+'|'+s.n]||{}).n||0;
+  const dots=allMode&&books.length>1;
+  const dot=s=>dots?`<i class="bd" style="background:${(bookById(s.bid)||{}).color}" title="${esc((bookById(s.bid)||{}).name||'')}"></i>`:'';
+  const k=s=>esc(s.bid+'|'+s.n);
+  const btn=s=>`<button data-k="${k(s)}"><span>${dot(s)}${esc(s.title)}</span>${plays(s)?`<small>${plays(s)}×</small>`:''}</button>`;
+  const btn2=(s,always)=>`<button data-k="${k(s)}"><span>${dot(s)}${esc(s.title)}<br><small style="white-space:normal">${esc(s.artist)}</small></span>${always||plays(s)?`<small>${plays(s)}×</small>`:''}</button>`;
   const head=(a,list)=>`<div class="grpA" data-g="${esc(a)}"><h3>${esc(a)} <small>${list.length}</small></h3><div class="gl">${list.map(btn).join('')}</div></div>`;
   let html='',letters=[];
-  if(st.sort==='top'){f.sort((a,b)=>plays(b.n)-plays(a.n)||a.title.localeCompare(b.title,'cs'));html=`<div class="gl">${f.map(s=>`<button data-n="${esc(s.n)}"><span>${esc(s.title)}<br><small style="white-space:normal">${esc(s.artist)}</small></span><small>${plays(s.n)}×</small></button>`).join('')}</div>`}
+  if(st.sort==='top'){f.sort((a,b)=>plays(b)-plays(a)||a.title.localeCompare(b.title,'cs'));html=`<div class="gl">${f.map(s=>btn2(s,true)).join('')}</div>`}
   else if(st.sort==='title'){
     f.sort((a,b)=>a.title.localeCompare(b.title,'cs'));const g={};for(const s of f){const L=(norm(s.title)[0]||'#').toUpperCase();(g[L]??=[]).push(s)}
-    letters=Object.keys(g);html=letters.map(L=>`<div class="grpA" data-g="${L}"><h3>${L} <small>${g[L].length}</small></h3><div class="gl">${g[L].map(s=>`<button data-n="${esc(s.n)}"><span>${esc(s.title)}<br><small style="white-space:normal">${esc(s.artist)}</small></span>${plays(s.n)?`<small>${plays(s.n)}×</small>`:''}</button>`).join('')}</div></div>`).join('');
+    letters=Object.keys(g);html=letters.map(L=>`<div class="grpA" data-g="${L}"><h3>${L} <small>${g[L].length}</small></h3><div class="gl">${g[L].map(s=>btn2(s)).join('')}</div></div>`).join('');
   }else{
     f.sort((a,b)=>(!a.artist-!b.artist)||(a.artist||'').localeCompare(b.artist||'','cs')||a.title.localeCompare(b.title,'cs'));
     const g={};for(const s of f)(g[s.artist||'Bez interpreta']??=[]).push(s);
@@ -946,20 +970,21 @@ function renderList(){
 }
 $('#alpha').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=$$('#songs .grpA').find(x=>(norm(x.dataset.g)[0]||'#').toUpperCase()===b.dataset.l);if(g)g.scrollIntoView({block:'start'})});
 function renderQuick(){
-  const names=book.songs||[],cnt={},disp={};
-  for(const n of names){const s=split(n);if(!s.artist)continue;const k=norm(s.artist);disp[k]=s.artist;cnt[k]=(cnt[k]||0)+((stats.songs[book.id+'|'+n]||{}).n||0)}
-  let arts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||disp[a].localeCompare(disp[b],'cs')).slice(0,14);
+  const all=items(),cnt={},disp={},plays=s=>(stats.songs[s.bid+'|'+s.n]||{}).n||0;
+  for(const s of all){if(!s.artist)continue;const k=norm(s.artist);disp[k]=s.artist;cnt[k]=(cnt[k]||0)+plays(s)}
+  const arts=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]||disp[a].localeCompare(disp[b],'cs')).slice(0,14);
   $('#topArtists').innerHTML=arts.length?arts.map(k=>`<button data-a="${esc(k)}" aria-pressed="${k===artistFilter}">${esc(disp[k])}${cnt[k]?`<small>${cnt[k]}×</small>`:''}</button>`).join(''):'<p class="empty">Žádní interpreti.</p>';
-  const top=names.map(n=>[n,(stats.songs[book.id+'|'+n]||{}).n||0]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $('#bookTop').innerHTML=top.length?top.map(([n,c],i)=>songBtn(book.id+'|'+n,split(n),i+1,c+'×')).join(''):'<li class="empty">Zatím nic nehraješ.</li>';
-  const nw=names.slice().sort((a,b)=>(book.added[b]||0)-(book.added[a]||0)).slice(0,5);
-  $('#bookNew').innerHTML=nw.length?nw.map(n=>songBtn(book.id+'|'+n,split(n),'+',book.added[n]?new Date(book.added[n]).toLocaleDateString('cs-CZ'):'')).join(''):'<li class="empty">Zatím nic.</li>';
+  const top=all.filter(s=>plays(s)).sort((a,b)=>plays(b)-plays(a)).slice(0,5);
+  $('#bookTop').innerHTML=top.length?top.map((s,i)=>songBtn(s.bid+'|'+s.n,s,i+1,plays(s)+'×')).join(''):'<li class="empty">Zatím nic nehraješ.</li>';
+  const added=s=>((bookById(s.bid)||{}).added||{})[s.n]||0;
+  const nw=all.slice().sort((a,b)=>added(b)-added(a)).slice(0,5);
+  $('#bookNew').innerHTML=nw.length?nw.map(s=>songBtn(s.bid+'|'+s.n,s,'+',added(s)?new Date(added(s)).toLocaleDateString('cs-CZ'):'')).join(''):'<li class="empty">Zatím nic.</li>';
 }
 $('#topArtists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;artistFilter=artistFilter===b.dataset.a?'':b.dataset.a;$('#filter').value='';renderList();renderQuick();$('#songs').scrollIntoView({block:'start'})});
 $('#filter').addEventListener('input',()=>{artistFilter='';renderList();renderQuick()});
 $('#by').onclick=e=>{const b=e.target.closest('button');if(b){st.by=b.dataset.v;save();renderList()}};
 $('#sort').onclick=e=>{const b=e.target.closest('button');if(b){st.sort=b.dataset.v;save();renderList()}};
-$('#songs').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)openSong(book.id,b.dataset.n)});
+$('#songs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const [bid,...f]=b.dataset.k.split('|');openSong(bid,f.join('|'))});
 // settings
 $('#cfgBtn').onclick=()=>{
   const open=$('#cfg').hidden;$('#cfg').hidden=!open;$('#cfgBtn').setAttribute('aria-expanded',open);if(!open)return;
@@ -1083,7 +1108,8 @@ const songKey=()=>song&&song.file?song.bid+'|'+song.file:'';
 let sig='',loading=false,persistT=0;
 async function openSong(bid,file){
   const b=bookById(bid);if(!b)return;
-  if(!book||book.id!==bid){book=b;st.book=b.id;save();$('#bkName').textContent=b.name;$('#bhead').style.setProperty('--bc',b.color);renderBookbar();refreshBook()}
+  if(allMode){book=b}
+  else if(!book||book.id!==bid){book=b;st.book=b.id;save();$('#bkName').textContent=b.name;$('#bhead').style.setProperty('--bc',b.color);renderBookbar();refreshBook()}
   try{
     const txt=await readSong(b,file);const s=parseBook(txt,file)[0]||{title:file.replace(EXT,''),artist:'',body:''};
     s.file=file;s.bid=bid;showSong(s);
@@ -1405,7 +1431,7 @@ document.addEventListener('keydown',e=>{
   tunerStrings();drawBeats();setBpm(st.bpm);segSet('.inst',st.inst);
   book=bookById(st.book)||books[0];
   for(const b of books)if(b!==book)listNames(b).then(n=>{b.songs=n;saveBooks();renderBookbar();if(st.tab==='home')renderHome()}).catch(()=>{});
-  await activate(book.id);
+  if(st.all)await activateAll();else await activate(book.id);
   const t=st.tab||'home';setTab(t);
   if(t==='books'&&st.cur&&st.curOpen){const [bid,...f]=st.cur.split('|');openSong(bid,f.join('|'))}
 })();
