@@ -482,10 +482,11 @@ Taky jde psát [Am]akordy přímo [Dm]do textu [E7]takhle.`;
 
 // ---------- settings ----------
 const old=load('kapo-v1',{});
-const st=Object.assign({t:0,c:0,nota:'cz',acc:'auto',view:'shape',speed:40,bpm:100,meter:'4',inst:'g',root:0,a4:440,fs:15,hide:false,tab:'home',by:'all',sort:'artist',city:'Praha',fCols:0,fFit:true},
+const st=Object.assign({t:0,c:0,nota:'cz',acc:'auto',view:'shape',speed:40,bpm:100,meter:'4',inst:'g',root:0,a4:440,fs:15,hide:false,tab:'home',by:'all',sort:'artist',city:'Trutnov',fCols:0,fFit:true},
   Object.fromEntries(['nota','acc','speed','inst','fs','a4','bpm','meter','by'].filter(k=>old[k]!==undefined).map(k=>[k,old[k]])),
   load('kapo-v2',{}));
 st.t=0;st.c=0;st.theme=st.theme||'light';
+if(!st.cityV2){if(!st.city||st.city==='Praha'){st.city='Trutnov';st.lat=null;st.lon=null;st.cityName=''}st.cityV2=1}
 const save=()=>store('kapo-v2',st);
 function applyTheme(){if(st.theme==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=st.theme;for(const b of document.querySelectorAll('#theme button'))b.setAttribute('aria-pressed',b.dataset.v===st.theme)}
 applyTheme();
@@ -831,7 +832,7 @@ async function weather(force){
   $('#wBody').innerHTML='<p class="empty">Načítám počasí…</p>';
   try{
     if(!st.lat){
-      const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=cs&name='+encodeURIComponent(st.city||'Praha'))).json();
+      const g=await (await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=cs&name='+encodeURIComponent(st.city||'Trutnov'))).json();
       const r=g.results&&g.results[0];if(!r)throw new Error('město „'+(st.city||'')+'“ nenalezeno');
       st.lat=r.latitude;st.lon=r.longitude;st.cityName=r.name;save();$('#wCity').textContent=r.name;
     }
