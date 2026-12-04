@@ -629,7 +629,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="seg" id="lTabs" style="margin-bottom:14px"><button data-v="url">Vložit odkaz</button><button data-v="paste">Vložit text</button><button data-v="bm">Tlačítko do prohlížeče</button></div>
     <div id="lUrl">
       <form class="row" id="lForm"><input class="in" id="lInput" type="url" placeholder="https://akordy.kytary.cz/song/…" aria-label="Odkaz na písničku"><button class="pri">Načíst</button></form>
-      <p class="note">Funguje s Akordy Kytary.cz, YouSongs.cz, Kytaristka.cz, SuperMusic.cz a dalšími. Stránka se načítá přes veřejnou službu allorigins.win. Pisnicky-akordy.cz blokuje roboty – tam použij <b>Tlačítko do prohlížeče</b>.</p>
+      <p class="note">Funguje s Akordy Kytary.cz, YouSongs.cz, Kytaristka.cz, SuperMusic.cz a dalšími. Stránka se načítá přes veřejné přenosové služby (cors.lol, allorigins.win, codetabs) – když žádná neodpoví, použij Tlačítko do prohlížeče nebo Vložit text. Pisnicky-akordy.cz blokuje roboty – tam použij <b>Tlačítko do prohlížeče</b>.</p>
     </div>
     <div id="lPaste" hidden>
       <textarea class="lpaste" id="lText" placeholder="Na stránce s písničkou označ text i s akordy (Ctrl+A nebo myší), zkopíruj (Ctrl+C) a vlož sem (Ctrl+V)."></textarea>
@@ -1663,13 +1663,26 @@ function cleanBody(lines){
 }
 window.kapoExtract=extractSong;
 let lData=null;
+// public CORS relays, tried in turn (they come and go, so there are several)
+const PROXIES=[u=>'https://api.cors.lol/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://api.codetabs.com/v1/proxy/?quest='+u];
+async function fetchVia(url){
+  let last='';
+  for(const P of PROXIES){
+    try{const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);const r=await fetch(P(url),{signal:c.signal});clearTimeout(t);
+      if(!r.ok){last='chyba '+r.status;continue}const s=await r.text();if(s.length>500)return s;last='prázdná odpověď'}
+    catch(e){last=e.name==='AbortError'?'vypršel čas':e.message}
+  }
+  throw new Error('žádná z přenosových služeb neodpověděla ('+last+')');
+}
 function lShow(tab){segSet('#lTabs',tab);$('#lUrl').hidden=tab!=='url';$('#lPaste').hidden=tab!=='paste';$('#lBm').hidden=tab!=='bm';$('#lPrev').hidden=true;$('#lMsg').textContent=''}
 $('#lTabs').onclick=e=>{const b=e.target.closest('button');if(b)lShow(b.dataset.v)};
 function openLink(tab){
   lShow(tab||'url');
-  const bm=`javascript:(()=>{const A=${JSON.stringify(APPURL+'#prijem')};const w=window.open(A,'patisuv-zpevnik');const d={type:'kapo-song',url:location.href,title:document.title,html:document.documentElement.outerHTML};const f=e=>{if(e.data==='kapo-ready'){w.postMessage(d,'*');removeEventListener('message',f)}};addEventListener('message',f)})()`;
+  const web=/^https?:/.test(APPURL);
+  const bm=web?`javascript:(()=>{const A=${JSON.stringify(APPURL+'#prijem')};const w=window.open(A,'patisuv-zpevnik');const d={type:'kapo-song',url:location.href,title:document.title,html:document.documentElement.outerHTML};const f=e=>{if(e.data==='kapo-ready'){w.postMessage(d,'*');removeEventListener('message',f)}};addEventListener('message',f)})()`
+   :`javascript:(()=>{const s='KAPO-SONG:'+JSON.stringify({url:location.href,title:document.title,html:document.documentElement.outerHTML});const ok=()=>alert('Písnička je zkopírovaná. V Patisově zpěvníku dej + Z odkazu → Vložit text a stiskni Ctrl+V.');const fb=()=>{const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();ok()};try{navigator.clipboard.writeText(s).then(ok,fb)}catch(e){fb()}})()`;
   $('#bmLink').href=bm;
-  $('#bmNote').textContent=/^https?:/.test(APPURL)?'':'Pozor: tlačítko funguje jen s webovou verzí (patis97.github.io), ne se souborem otevřeným z disku.';
+  $('#bmNote').textContent=web?'Na stránce s písničkou klikni na záložku a písnička se otevře tady.':'Aplikaci máš otevřenou ze souboru, proto tlačítko písničku zkopíruje do schránky: pak tady dej Vložit text a Ctrl+V. (S webovou verzí na github.io se písnička otevře sama.) Pokud už máš starší verzi tlačítka v záložkách, smaž ji a přetáhni znovu.';
   openModal('linkModal');
 }
 $('#bmLink').onclick=e=>{e.preventDefault();$('#lMsg').textContent='Tohle tlačítko přetáhni myší do lišty záložek – kliká se na něj až na stránce s písničkou.'};
@@ -1688,13 +1701,20 @@ $('#lForm').addEventListener('submit',async e=>{
   if(/pisnicky-akordy\.cz$/.test(host)){$('#lMsg').textContent='Pisnicky-akordy.cz nedovolí načtení z jiné stránky. Otevři písničku v prohlížeči a klikni na záložku „+ Do zpěvníku“ (viz Tlačítko do prohlížeče).';return}
   $('#lMsg').textContent='Načítám…';
   try{
-    const r=await fetch('https://api.allorigins.win/raw?url='+encodeURIComponent(url));if(!r.ok)throw new Error('stránka vrátila chybu '+r.status);
-    const d=extractSong(await r.text(),url);if(!d)throw new Error('na stránce jsem nenašel text s akordy');
+    const d=extractSong(await fetchVia(url),url);if(!d)throw new Error('na stránce jsem nenašel text s akordy');
     preview(d,host.replace(/^www\./,''));
   }catch(err){$('#lMsg').textContent='Nepodařilo se načíst: '+err.message+'. Zkus Tlačítko do prohlížeče, nebo Vložit text.'}
 });
+function fromPayload(t){
+  if(!t.startsWith('KAPO-SONG:'))return false;
+  try{const d=JSON.parse(t.slice(10));const s=extractSong(d.html,d.url);$('#lText').value='';
+    if(s){preview(s,(()=>{try{return new URL(d.url).hostname.replace(/^www\./,'')}catch(e){return''}})())}else $('#lMsg').textContent='Na té stránce jsem text s akordy nenašel – označ ho na stránce, zkopíruj a vlož sem.'}
+  catch(e){$('#lMsg').textContent='Vložený obsah se nepodařilo přečíst.'}
+  return true;
+}
+$('#lText').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&t.startsWith('KAPO-SONG:')){e.preventDefault();fromPayload(t)}});
 $('#lPasteGo').onclick=()=>{
-  const t=$('#lText').value;if(!t.trim())return;
+  const t=$('#lText').value;if(!t.trim())return;if(fromPayload(t))return;
   const ls=t.replace(/\r/g,'').split('\n');let title='',artist='';
   const f=ls.findIndex(l=>l.trim());if(f>=0&&!isChordLine(ls[f])&&/ - /.test(ls[f])&&ls[f].length<80){[artist,title]=ls[f].split(' - ');ls.splice(f,1)}
   preview({title:(title||'').trim(),artist:(artist||'').trim(),body:cleanBody(ls)});
