@@ -166,10 +166,13 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .mini{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .mini select,.durin{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 15px Nunito,sans-serif;padding:0 8px}
 .durin{width:76px;text-align:center}
-body.playing #out{max-height:calc(100vh - 24px);scroll-behavior:auto}
+#out{scroll-behavior:auto}
+.countdown{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:45;background:var(--card);border:3px solid var(--red);border-radius:24px;padding:14px 34px;text-align:center;box-shadow:0 20px 40px -16px #000a;pointer-events:none}
+.countdown b{display:block;font:800 88px/1 Nunito,sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
+.countdown span{font-size:16px;color:var(--mut);font-weight:600}
 #out{cursor:default}body.playing #out{cursor:pointer}
 .spdl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
-#out{margin:14px 0 0;padding:4px 2px;font:15px/1.6 "JetBrains Mono",ui-monospace,monospace;white-space:pre;overflow:auto;max-height:74vh;tab-size:4}
+#out{margin:14px 0 0;padding:4px 2px;font:15px/1.6 "JetBrains Mono",ui-monospace,monospace;white-space:pre;overflow:auto;max-height:calc(100vh - 24px);tab-size:4}
 #out .c{color:var(--red);font-weight:600}
 .edit{display:grid;gap:10px;margin-top:14px}
 .edit textarea{width:100%;min-height:340px;border:1px solid var(--line);border-radius:12px;padding:12px;font:14.5px/1.6 "JetBrains Mono",monospace;background:var(--bg);color:var(--ink);white-space:pre;resize:vertical}
@@ -672,6 +675,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <p class="msg" id="lMsg" aria-live="polite"></p>
   </div>
 </div>
+<div class="countdown" id="countdown" hidden aria-live="polite"><span>Posun začne za</span><b id="cdNum">15</b><span>sekund</span></div>
 <div id="focus" hidden role="dialog" aria-label="Režim soustředění">
   <div class="fbar"><b id="fTitle"></b><span id="fInfo"></span>
     <div class="fbtn"><button id="fFit" aria-pressed="true">Na obrazovku</button><button id="fDn">A−</button><button id="fUp">A+</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
@@ -1779,7 +1783,7 @@ if(location.hash==='#prijem'&&window.opener){
 
 // ---------- auto scroll: by song length (default) or by speed, optional start delay ----------
 const out=$('#out'),play=$('#play'),speed=$('#speed');
-let running=false,tapPaused=false,raf=0,lastT=0,pos=0,begin=0,startAt=0,endAt=0;
+let running=false,tapPaused=false,raf=0,lastT=0,pos=0,begin=0,startAt=0,endAt=0,durFrac=1;
 const sigOf=()=>[st.t,st.c,st.speed,st.bpm,st.dur,st.delay].join('|');
 const fmtDur=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';
 function parseDur(v){v=String(v).trim();const m=v.match(/^(\d{1,2})[:.,](\d{1,2})$/);if(m)return(+m[1])*60+(+m[2]);const n=parseInt(v);return n>0?(n<=15?n*60:n):null}
@@ -1797,15 +1801,15 @@ const setPos=v=>{const s=scroller();if(s)s.scrollTop=v;else scrollTo(0,v)};
 function tick(t){
   if(!running)return;
   if(st.tab!=='books'||$('#songView').hidden){stopScroll();return}
-  if(t<startAt){play.textContent='⏸ Začne za '+Math.ceil((startAt-t)/1000)+' s';lastT=0;raf=requestAnimationFrame(tick);return}
-  if(!lastT){lastT=t;pos=curPos();play.textContent='⏸ Zastavit'}
+  if(t<startAt){const n=Math.ceil((startAt-t)/1000);$('#countdown').hidden=false;$('#cdNum').textContent=n;$('#countdown').lastElementChild.textContent=n===1?'sekundu':n<5?'sekundy':'sekund';play.textContent='⏸ Začne za '+n+' s';lastT=0;raf=requestAnimationFrame(tick);return}
+  if(!lastT){$('#countdown').hidden=true;lastT=t;pos=curPos();play.textContent='⏸ Zastavit';if(st.smode==='dur')endAt=t+Math.max(1000,(st.dur||0)*1000*durFrac)}
   const dt=Math.min(100,t-lastT)/1000;lastT=t;
   if(Math.abs(curPos()-Math.round(pos))>2)pos=curPos();          // user scrolled by hand → continue from there
   const max=maxPos();let v;
-  if(st.smode==='dur'&&st.dur)v=(max-pos)/Math.max(.5,(endAt-t)/1000);
+  if(st.smode==='dur'&&st.dur)v=(max-pos)/Math.max(dt,(endAt-t)/1000);   // even pace: the rest of the text over the rest of the time
   else v=.5+st.speed*.55;
   pos=Math.min(max,pos+v*dt);setPos(Math.round(pos));
-  if(pos>=max-.5){stopScroll();return}
+  if(pos>=max-.5||(st.smode==='dur'&&t>=endAt)){setPos(max);endScroll();return}
   raf=requestAnimationFrame(tick);
 }
 function startScroll(resume){
@@ -1814,12 +1818,13 @@ function startScroll(resume){
   if(!resume){const top=out.getBoundingClientRect().top+scrollY-12;scrollTo(0,top);if(scroller()&&curPos()>=maxPos()-1)setPos(0)}
   const now=performance.now(),rest=resume?0:(st.delay||0)*1000;
   begin=now;startAt=now+rest;
-  // song length counts from pressing play; on resume only the remaining share of the song is left
-  const frac=resume&&maxPos()>0?1-curPos()/maxPos():1;
-  endAt=now+Math.max(1000,(st.dur||0)*1000*frac);
+  // the song length runs from the end of the countdown; on resume only the remaining share is left
+  durFrac=resume&&maxPos()>0?1-curPos()/maxPos():1;endAt=Infinity;
   running=true;tapPaused=false;lastT=0;pos=curPos();play.setAttribute('aria-pressed','true');play.textContent='⏸ Zastavit';raf=requestAnimationFrame(tick);
 }
-function stopScroll(tap){running=false;tapPaused=!!tap;cancelAnimationFrame(raf);document.body.classList.toggle('playing',!!tap);play.setAttribute('aria-pressed','false');play.textContent=tap?'▶ Pokračovat':'▶ Auto posun'}
+// reached the bottom: stay there, nothing jumps
+function endScroll(){running=false;tapPaused=false;cancelAnimationFrame(raf);$('#countdown').hidden=true;play.setAttribute('aria-pressed','false');play.textContent='▶ Znovu od začátku'}
+function stopScroll(tap){running=false;tapPaused=!!tap;cancelAnimationFrame(raf);$('#countdown').hidden=true;document.body.classList.toggle('playing',!!tap);play.setAttribute('aria-pressed','false');play.textContent=tap?'▶ Pokračovat':'▶ Auto posun'}
 play.onclick=()=>running?stopScroll():startScroll(tapPaused);
 out.addEventListener('click',()=>{if(running)stopScroll(true);else if(tapPaused)startScroll(true)});
 
