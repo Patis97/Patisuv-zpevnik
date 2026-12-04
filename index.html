@@ -1286,6 +1286,7 @@ async function unsortedBook(){
 }
 $('#cfRemove').onclick=async()=>{
   const b=$('#cfRemove'),isU=book.id===st.unsorted;
+  if(isU&&(book.songs||[]).length){msg('Nezařazené nejde odebrat, dokud v nich jsou písničky – jsou to písničky ze Skladeb. Smaž nebo přesuň nejdřív je.');return}
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent=isU?'Opravdu? Písničky z Nezařazených půjdou do koše – klikni znovu':'Odebrat zpěvník – písničky zůstanou ve Skladbách (v „Nezařazené“) – klikni znovu';return}
   const old=book;let moved=0,fail=0;
   if(!isU){
@@ -2016,7 +2017,7 @@ addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
 const APP_VERSION='1.20',APP_DATE='4. 12. 2026';
 const CHANGES=[
- ['1.20','4. 12. 2026','Záhlaví, menu vlevo (i Vzhled a Verze) a pravý sloupec drží na místě, posouvá se jen prostředek.'],
+ ['1.20','4. 12. 2026','Záhlaví, menu vlevo (i Vzhled a Verze) a pravý sloupec drží na místě, posouvá se jen prostředek. Zpěvník Nezařazené s písničkami nejde odebrat.'],
  ['1.19','4. 12. 2026','Auto posun posouvá jen text písničky, stránka (hlavní posuvník vpravo) stojí.'],
  ['1.18','4. 12. 2026','Verze a seznam novinek v menu (tady).'],
  ['1.17','4. 12. 2026','Auto posun: velký odpočet, rovnoměrný posun, na konci zůstane dole.'],
