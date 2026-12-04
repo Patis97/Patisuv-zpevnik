@@ -206,6 +206,17 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 #printHead{display:none}
 #installBtn{margin-top:auto}#installBtn:not([hidden])+.skinbtn{margin-top:6px}
 .skinbtn{margin-top:auto;display:flex;gap:12px;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--mut);font:700 15px Nunito,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
+.verbtn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;padding:6px 14px;border:0;background:none;color:var(--mut);font:600 13px Nunito,sans-serif;cursor:pointer;border-radius:8px;text-align:left}
+.verbtn:hover{background:var(--card);color:var(--ink)}
+.verbtn b{color:var(--ink)}
+.verbtn small{font-size:12px}
+.vlist{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.vlist li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.vlist li:last-child{border:0}
+.vlist b{font:800 16px Nunito,sans-serif;color:var(--red)}
+.vlist small{display:block;color:var(--mut);font-size:12px}
+.vlist li.cur{background:var(--soft);border-radius:10px;padding:8px;border:0}
+.vtoast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:70;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:999px;font-weight:700;box-shadow:0 12px 30px -12px #000a;cursor:pointer}
 .skinbtn svg{width:22px;height:22px;flex:none}
 .skinbtn:hover{color:var(--ink);background:var(--card)}
 .modal{position:fixed;inset:0;z-index:60;background:#1a100880;display:grid;place-items:center;padding:16px}
@@ -404,6 +415,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <button data-t="metro" id="navMetro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9"/></svg>Metronom</button>
     <button class="skinbtn" id="installBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Nainstalovat</button>
     <button class="skinbtn" id="skinBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 100 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg>Vzhled<span class="num" id="skinName"></span></button>
+    <button class="verbtn" id="verBtn" title="Co je nového"><span>Verze <b id="verNum"></b></span><small id="verDate"></small></button>
   </nav>
   <main>
 
@@ -634,6 +646,13 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="copylist" id="copyList"></div>
     <label class="chk"><input type="checkbox" id="copyMove"> Přesunout – z původního zpěvníku ji odebrat</label>
     <p class="msg" id="copyMsg" aria-live="polite"></p>
+  </div>
+</div>
+<div class="modal" id="verModal" hidden role="dialog" aria-modal="true" aria-labelledby="verH">
+  <div class="mbox">
+    <div class="mhead"><h2 id="verH">Co je nového</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <p class="note" style="margin:0 0 12px" id="verWhere"></p>
+    <ol class="vlist" id="verList"></ol>
   </div>
 </div>
 <div class="modal" id="trashModal" hidden role="dialog" aria-modal="true" aria-labelledby="trashH">
@@ -1988,6 +2007,37 @@ let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#installBtn').hidden=false});
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
+// ---------- version + changelog (bump APP_VERSION with every update) ----------
+const APP_VERSION='1.18',APP_DATE='4. 12. 2026';
+const CHANGES=[
+ ['1.18','4. 12. 2026','Verze a seznam novinek v menu (tady).'],
+ ['1.17','4. 12. 2026','Auto posun: velký odpočet, rovnoměrný posun, na konci zůstane dole.'],
+ ['1.15','4. 12. 2026','Auto posun podle délky písně a „Začít za“; kapodastr nemění akordy.'],
+ ['1.14','4. 12. 2026','Auto posun se zastaví při odchodu z písničky.'],
+ ['1.13','4. 12. 2026','Instalace jako aplikace, ikona, funguje bez internetu.'],
+ ['1.12','4. 12. 2026','Vložení zkopírované písničky – akordy zůstanou na místě.'],
+ ['1.11','4. 12. 2026','Spolehlivější načítání odkazů, tlačítko + Do zpěvníku i pro verzi ze souboru.'],
+ ['1.10','4. 12. 2026','Po spuštění vždy Domů, obsah uprostřed stránky.'],
+ ['1.9','4. 12. 2026','Písnička z odkazu / tlačítko do prohlížeče, akordy klikáním.'],
+ ['1.8','4. 12. 2026','Kliknutelné statistiky na Domů.'],
+ ['1.7','4. 12. 2026','Po odebrání zpěvníku písničky zůstanou ve Skladbách (Nezařazené).'],
+ ['1.6','4. 12. 2026','Na Domů bez data a času v záhlaví.'],
+ ['1.5','4. 12. 2026','Koš na smazané, záložka Skladby.'],
+ ['1.4','4. 12. 2026','Vzhled Táborák a dřevo + výběr stylů, kopírování písniček mezi zpěvníky.'],
+ ['1.3','4. 12. 2026','Přehled všech písniček.'],
+ ['1.2','4. 12. 2026','Počasí pro Trutnov.'],
+ ['1.1','4. 12. 2026','První verze na GitHubu.']];
+$('#verNum').textContent=APP_VERSION;$('#verDate').textContent=APP_DATE;
+function openVer(){
+  const where=/^https?:/.test(location.protocol)?(matchMedia('(display-mode: standalone)').matches?'nainstalovaná aplikace (z '+location.host+')':'webová verze '+location.host):'soubor z disku';
+  $('#verWhere').textContent=`Máš verzi ${APP_VERSION} z ${APP_DATE} · běží jako: ${where}.`;
+  $('#verList').innerHTML=CHANGES.map(([v,d,t])=>`<li class="${v===APP_VERSION?'cur':''}"><b>${v}</b><span>${esc(t)}<small>${d}</small></span></li>`).join('');
+  openModal('verModal');
+}
+$('#verBtn').onclick=openVer;
+if(st.lastVer&&st.lastVer!==APP_VERSION){const t=document.createElement('div');t.className='vtoast';t.textContent='Aktualizováno na verzi '+APP_VERSION+' – co je nového?';t.onclick=()=>{t.remove();openVer()};document.body.appendChild(t);setTimeout(()=>t.remove(),9000)}
+st.lastVer=APP_VERSION;save();
+
 // ---------- keyboard ----------
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){const m=$$('.modal').find(x=>!x.hidden);if(m){closeModal(m);return}}
