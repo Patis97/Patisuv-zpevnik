@@ -1138,7 +1138,7 @@ $('#cfgBtn').onclick=()=>{
   const open=$('#cfg').hidden;$('#cfg').hidden=!open;$('#cfgBtn').setAttribute('aria-expanded',open);if(!open)return;
   $('#cfName').value=book.name;swatches($('#cfColor'),book.color,c=>{book.color=c;saveBooks();$('#bhead').style.setProperty('--bc',c);renderBookbar()});
   segSet('#cfInst',book.inst||'g');$('#cfFolder').hidden=!FS;$('#cfFolder').textContent=book.kind==='folder'?'Připojit jinou složku':'Přesunout do složky v počítači';
-  $('#cfNote').textContent=book.kind==='folder'?`Písničky jsou ve složce „${book.folder||''}“ jako .txt soubory. Odebráním zpěvníku se soubory nesmažou.`:'Písničky jsou uložené jen v tomhle prohlížeči. Doporučuju je přesunout do složky – pak se nic neztratí.';
+  $('#cfNote').textContent=book.kind==='folder'?`Písničky jsou ve složce „${book.folder||''}“ jako .txt soubory. Odebráním zpěvníku se soubory nesmažou.`:'Písničky jsou uložené jen v tomhle prohlížeči. Doporučuju je přesunout do složky – pak se nic neztratí.'+(book.id===st.unsorted?' Sem se přesouvají písničky z odebraných zpěvníků.':' Když zpěvník odebereš, písničky zůstanou ve Skladbách (ve zpěvníku „Nezařazené“).');
   delete $('#cfRemove').dataset.ok;$('#cfRemove').textContent='Odebrat zpěvník';
 };
 $('#cfName').addEventListener('input',()=>{book.name=$('#cfName').value.trim()||'Zpěvník';saveBooks();$('#bkName').textContent=book.name;renderBookbar()});
@@ -1160,13 +1160,30 @@ $('#cfExport').onclick=async()=>{
     download(clean(book.name)+'.txt',parts.join('\n\n{new_song}\n\n')+'\n');msg(`Exportováno ${parts.length} písniček do souboru ${clean(book.name)}.txt.`)}
   catch(e){msg('Export selhal: '+e.message)}
 };
+// removing a songbook keeps its songs in Skladby: they move to the songbook „Nezařazené“
+async function unsortedBook(){
+  let u=bookById(st.unsorted);
+  if(!u){const id=uid();await idbPut('songs',id,{});localCache[id]={};u={id,name:'Nezařazené',color:'#9a8571',kind:'local',inst:st.inst,songs:[],added:{}};books.push(u);st.unsorted=id;save();saveBooks()}
+  return u;
+}
 $('#cfRemove').onclick=async()=>{
-  const b=$('#cfRemove');
-  if(!b.dataset.ok){b.dataset.ok=1;b.textContent=book.kind==='local'?'Opravdu odebrat? Písničky půjdou do koše – klikni znovu':'Opravdu odebrat? (soubory ve složce zůstanou) – klikni znovu';return}
-  await trashBook(book);
-  books=books.filter(x=>x!==book);
+  const b=$('#cfRemove'),isU=book.id===st.unsorted;
+  if(!b.dataset.ok){b.dataset.ok=1;b.textContent=isU?'Opravdu? Písničky z Nezařazených půjdou do koše – klikni znovu':'Odebrat zpěvník – písničky zůstanou ve Skladbách (v „Nezařazené“) – klikni znovu';return}
+  const old=book;let moved=0,fail=0;
+  if(!isU){
+    const u=await unsortedBook();msg('Přesouvám písničky do Nezařazené…');
+    for(const n of (old.songs||[])){
+      if((u.songs||[]).includes(n))continue;
+      try{const txt=await readSong(old,n);await writeSong(u,n,txt);u.songs=[...(u.songs||[]),n];u.added[n]=Date.now();
+        const ok=old.id+'|'+n;if(stats.songs[ok]){stats.songs[u.id+'|'+n]=stats.songs[ok]}moved++}catch(e){fail++}
+    }
+    saveStats();
+  }
+  await trashBook(old);
+  books=books.filter(x=>x!==old);
   if(!books.length){const id=uid();await idbPut('songs',id,{});books.push({id,name:'Můj zpěvník',color:COLORS[0],kind:'local',inst:st.inst,songs:[],added:{}})}
-  saveBooks();await activate(books[0].id);msg('Zpěvník je v koši – vrátíš ho tlačítkem „Koš – obnovit smazané“.');
+  saveBooks();await activate(books[0].id);
+  msg(isU?'Nezařazené jsou v koši.':`Zpěvník „${old.name}“ je odebraný. ${moved} ${plural(moved,'písnička zůstala','písničky zůstaly','písniček zůstalo')} ve Skladbách ve zpěvníku „Nezařazené“.`+(fail?` ${fail} se nepodařilo načíst (složka bez přístupu?) – jsou v koši spolu se zpěvníkem.`:''));
 };
 
 // ---------- trash (Koš): nothing is lost for 60 days ----------
