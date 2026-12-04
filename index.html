@@ -629,10 +629,12 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="seg" id="lTabs" style="margin-bottom:14px"><button data-v="url">Vložit odkaz</button><button data-v="paste">Vložit text</button><button data-v="bm">Tlačítko do prohlížeče</button></div>
     <div id="lUrl">
       <form class="row" id="lForm"><input class="in" id="lInput" type="url" placeholder="https://akordy.kytary.cz/song/…" aria-label="Odkaz na písničku"><button class="pri">Načíst</button></form>
+      <p class="note" id="lFileNote"></p>
       <p class="note">Funguje s Akordy Kytary.cz, YouSongs.cz, Kytaristka.cz, SuperMusic.cz a dalšími. Stránka se načítá přes veřejné přenosové služby (cors.lol, allorigins.win, codetabs) – když žádná neodpoví, použij Tlačítko do prohlížeče nebo Vložit text. Pisnicky-akordy.cz blokuje roboty – tam použij <b>Tlačítko do prohlížeče</b>.</p>
     </div>
     <div id="lPaste" hidden>
-      <textarea class="lpaste" id="lText" placeholder="Na stránce s písničkou označ text i s akordy (Ctrl+A nebo myší), zkopíruj (Ctrl+C) a vlož sem (Ctrl+V)."></textarea>
+      <p class="note" style="margin:0 0 8px"><b>Nejjistější cesta:</b> na stránce s písničkou označ myší celý text i s akordy, zkopíruj (Ctrl+C), klikni sem a vlož (Ctrl+V). Akordy zůstanou na svých místech.</p>
+      <textarea class="lpaste" id="lText" placeholder="Sem vlož zkopírovanou písničku (Ctrl+V)…"></textarea>
       <button class="pri" id="lPasteGo" style="margin-top:8px">Zpracovat</button>
     </div>
     <div id="lBm" hidden>
@@ -1625,7 +1627,7 @@ function extractSong(html,url){
   const doc=new DOMParser().parseFromString(html,'text/html');
   let host='';try{host=new URL(url).hostname.replace(/^www\./,'')}catch(e){}
   const T=(doc.title||'').trim();let title='',artist='',lines=null;
-  const walk=(el,isCh)=>{let s='';for(const n of el.childNodes){if(n.nodeType===3)s+=n.nodeValue;else if(n.nodeType===1){if(/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/i.test(n.tagName))continue;if(isCh(n)){const c=(n.getAttribute('data-original')||n.textContent).trim();s+=c?'['+c+']':''}else if(n.tagName==='BR')s+='\n';else s+=walk(n,isCh)}}return s};
+  const walk=(el,isCh)=>{let s='';for(const n of el.childNodes){if(n.nodeType===3)s+=n.nodeValue;else if(n.nodeType===1){if(/^(SCRIPT|STYLE|SVG|NOSCRIPT)$/i.test(n.tagName))continue;if(isCh(n)){const c=(n.getAttribute('data-original')||n.textContent).trim();s+=c?'['+c+']':''}else if(n.tagName==='BR')s+='\n';else if(/^(DIV|P|LI|TR|H[1-6]|PRE|SECTION|ARTICLE|BLOCKQUOTE)$/.test(n.tagName)){if(s&&!s.endsWith('\n'))s+='\n';s+=walk(n,isCh);if(!s.endsWith('\n'))s+='\n'}else s+=walk(n,isCh)}}return s};
   const split2=(s,sep)=>{const i=s.indexOf(sep);return i<0?[s,'']:[s.slice(0,i),s.slice(i+sep.length)]};
   if(host.endsWith('yousongs.cz')){
     const c=doc.querySelector('#song-data');
@@ -1651,7 +1653,7 @@ function extractSong(html,url){
     for(const el of doc.body?doc.body.querySelectorAll('div,pre,section,article,td,p'):[]){if(el.closest('nav,header,footer,select'))continue;const n=[...el.querySelectorAll('*')].filter(isCh).length;if(n>bn||(n===bn&&best&&el.contains(best))){bn=n;best=el}}
     if(best&&bn>=3){let el=best;while(el.parentElement&&[...el.parentElement.querySelectorAll('*')].filter(isCh).length===bn&&el.parentElement.textContent.length<el.textContent.length*1.3)el=el.parentElement;lines=walk(el,isCh).split('\n')}
     else{const pre=[...doc.querySelectorAll('pre')].sort((a,b)=>b.textContent.length-a.textContent.length)[0];if(pre)lines=pre.textContent.split('\n')}
-    const h1=doc.querySelector('h1')?.textContent.trim()||'';const t=(h1.includes(' - ')?h1:T).replace(/\[.*?\]|\|.*$|akordy a text.*$|- akordy.*$/gi,'').trim();
+    const h1=doc.querySelector('h1')?.textContent.trim()||'';const t=(h1.includes(' - ')||!T?h1:T).replace(/\[.*?\]|\|.*$|akordy a text.*$|- akordy.*$/gi,'').trim();
     [artist,title]=split2(t,' - ');if(!title){title=artist;artist=''}
   }
   if(!lines||!lines.join('').trim())return null;
@@ -1682,11 +1684,12 @@ function openLink(tab){
   const bm=web?`javascript:(()=>{const A=${JSON.stringify(APPURL+'#prijem')};const w=window.open(A,'patisuv-zpevnik');const d={type:'kapo-song',url:location.href,title:document.title,html:document.documentElement.outerHTML};const f=e=>{if(e.data==='kapo-ready'){w.postMessage(d,'*');removeEventListener('message',f)}};addEventListener('message',f)})()`
    :`javascript:(()=>{const s='KAPO-SONG:'+JSON.stringify({url:location.href,title:document.title,html:document.documentElement.outerHTML});const ok=()=>alert('Písnička je zkopírovaná. V Patisově zpěvníku dej + Z odkazu → Vložit text a stiskni Ctrl+V.');const fb=()=>{const t=document.createElement('textarea');t.value=s;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();ok()};try{navigator.clipboard.writeText(s).then(ok,fb)}catch(e){fb()}})()`;
   $('#bmLink').href=bm;
+  $('#lFileNote').innerHTML=web?'':'<b>Aplikace je otevřená ze souboru z disku</b> – načítání odkazů v tom případě nefunguje (přenosové služby odmítají soubory). Použij <b>Vložit text</b>, nebo webovou verzi na patis97.github.io.';
   $('#bmNote').textContent=web?'Na stránce s písničkou klikni na záložku a písnička se otevře tady.':'Aplikaci máš otevřenou ze souboru, proto tlačítko písničku zkopíruje do schránky: pak tady dej Vložit text a Ctrl+V. (S webovou verzí na github.io se písnička otevře sama.) Pokud už máš starší verzi tlačítka v záložkách, smaž ji a přetáhni znovu.';
   openModal('linkModal');
 }
 $('#bmLink').onclick=e=>{e.preventDefault();$('#lMsg').textContent='Tohle tlačítko přetáhni myší do lišty záložek – kliká se na něj až na stránce s písničkou.'};
-$('#linkBtn').onclick=()=>openLink('url');
+$('#linkBtn').onclick=()=>openLink(/^https?:/.test(APPURL)?'url':'paste');
 function preview(d,src){
   lData=d;$('#lUrl').hidden=$('#lPaste').hidden=$('#lBm').hidden=true;$('#lPrev').hidden=false;
   $('#lTitle').value=d.title;$('#lArtist').value=d.artist;
@@ -1712,7 +1715,16 @@ function fromPayload(t){
   catch(e){$('#lMsg').textContent='Vložený obsah se nepodařilo přečíst.'}
   return true;
 }
-$('#lText').addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&t.startsWith('KAPO-SONG:')){e.preventDefault();fromPayload(t)}});
+// pasting from a web page: the HTML version keeps chords exactly where they were
+$('#lText').addEventListener('paste',e=>{
+  const cd=e.clipboardData||window.clipboardData;if(!cd)return;
+  const t=cd.getData('text')||'';if(t.startsWith('KAPO-SONG:')){e.preventDefault();fromPayload(t);return}
+  const html=cd.getData('text/html');
+  if(html){const s=extractSong('<html><head><title></title></head><body>'+html+'</body></html>','');
+    if(s&&chordsOf(s.body).length>=2){e.preventDefault();const first=t.split('\n').find(l=>l.trim())||'';let title='',artist='';if(/ - /.test(first)&&first.length<80&&!isChordLine(first)){[artist,title]=first.split(' - ')}
+      preview({title:(s.title||title||'').trim(),artist:(s.artist||artist||'').trim(),body:s.body});return}}
+  setTimeout(()=>{if($('#lText').value.trim())$('#lPasteGo').click()},0);
+});
 $('#lPasteGo').onclick=()=>{
   const t=$('#lText').value;if(!t.trim())return;if(fromPayload(t))return;
   const ls=t.replace(/\r/g,'').split('\n');let title='',artist='';
