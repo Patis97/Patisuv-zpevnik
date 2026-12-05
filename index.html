@@ -224,6 +224,26 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 /* song view */
 .sview{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
 @media(max-width:1100px){.sview{grid-template-columns:minmax(0,1fr)}.capo{position:static;max-height:none}}
+.bhome .title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.bcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
+.bcard{position:relative;display:grid;gap:10px;text-align:left;padding:16px 18px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);cursor:pointer;font:inherit;border-top:6px solid var(--bc,var(--red));transition:transform .2s ease,box-shadow .2s ease,border-color .2s}
+.bcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px -14px #0008;border-color:var(--bc,var(--red))}
+.bcard h2{margin:0;font-size:22px;padding-right:110px}
+.bcard .bstats{display:flex;gap:6px 16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}.bcard .bstats b{color:var(--ink)}
+.bcard .bart{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcard .btop{font-size:13px}.bcard .btop b{font-weight:700}
+.bcard .badd{position:absolute;top:12px;right:12px;min-height:32px;padding:0 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 13px Nunito,sans-serif;cursor:pointer}
+.bcard .badd:hover{border-color:var(--red);color:var(--red)}
+.bempty{grid-column:1/-1;text-align:center;padding:30px;border:2px dashed var(--line);border-radius:16px;color:var(--mut)}
+.pick{width:min(640px,100%)}
+.pickbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 6px;font-size:14px}
+.picklist{max-height:52vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.picklist h4{margin:0;padding:6px 12px;font-size:13px;color:var(--mut);background:var(--bg);position:sticky;top:0;z-index:1}
+.picklist label{display:flex;align-items:center;gap:10px;padding:7px 12px;border-top:1px solid var(--line);cursor:pointer}
+.picklist label:hover{background:var(--soft)}
+.picklist input{width:18px;height:18px;accent-color:var(--red);flex:none}
+.picklist label span{flex:1;min-width:0}.picklist label small{color:var(--mut)}
+.picklist label.in{opacity:.55;cursor:default}
 .back{border:0;background:none;color:var(--mut);font:600 15px Nunito,sans-serif;cursor:pointer;padding:6px 0;margin-bottom:6px}
 .shead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
 .shead h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05}
@@ -592,9 +612,14 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 
   <!-- SONGBOOKS -->
   <section class="pane" data-sec="books" hidden>
-    <div class="bookbar np" id="bookbar"></div>
+    <div id="booksHome" hidden>
+      <div class="card bhome np">
+        <div class="title"><div><h1>Zpěvníky</h1><p class="mut" id="bhInfo" style="margin:4px 0 0"></p></div><button class="pri" id="addBook">+ Nový zpěvník</button></div>
+      </div>
+      <div class="bcards" id="bookCards"></div>
+    </div>
 
-    <div class="card np" id="newBook" hidden>
+    <div class="card np" id="newBook" hidden style="margin-bottom:14px">
       <h2>Nový zpěvník</h2>
       <div class="cfg">
         <div><label class="lbl" for="nbName">Název</label><input class="in" id="nbName" placeholder="Např. Táborák, Vánoční, Vandr" style="width:100%"></div>
@@ -610,10 +635,11 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 
     <!-- list view -->
     <div id="listView">
+      <button class="back np" id="backBooks" hidden>← Zpět na seznam zpěvníků</button>
       <div class="card bhead np" id="bhead">
         <div class="title">
           <div><h1 id="bkName">Zpěvník</h1><p class="mut" id="bkInfo" style="margin:4px 0 0"></p></div>
-          <div class="row"><button class="pri" id="newSong">+ Nová písnička</button><button class="sec" id="linkBtn">+ Z odkazu</button><label class="sec">Importovat (TXT, PDF)<input type="file" id="imp" accept=".txt,.cho,.chopro,.chordpro,.pdf,application/pdf" multiple hidden></label><button class="sec" id="cfgBtn" aria-expanded="false">Nastavení</button><button class="sec" id="trashBtn" hidden>Koš <span class="tcnt"></span></button></div>
+          <div class="row"><button class="pri" id="pickBtn" hidden>+ Přidat ze Skladeb</button><button class="pri" id="newSong">+ Nová písnička</button><button class="sec" id="linkBtn">+ Z odkazu</button><label class="sec">Importovat (TXT, PDF)<input type="file" id="imp" accept=".txt,.cho,.chopro,.chordpro,.pdf,application/pdf" multiple hidden></label><button class="sec" id="cfgBtn" aria-expanded="false">Nastavení</button><button class="sec" id="trashBtn" hidden>Koš <span class="tcnt"></span></button></div>
         </div>
         <div class="search">
           <input class="in" id="filter" type="search" placeholder="Hledat písničku nebo interpreta…" aria-label="Hledat">
@@ -857,6 +883,29 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="mhead"><h2 id="unsH">Neuložené změny</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
     <p>Písničku jsi upravil, ale změny nejsou uložené. Co s nimi?</p>
     <div class="row"><button class="pri" id="unsSave">Uložit</button><button class="sec danger" id="unsDrop">Zahodit změny</button><button class="sec" data-close>Pokračovat v úpravách</button></div>
+  </div>
+</div>
+<div class="modal" id="pickModal" hidden role="dialog" aria-modal="true" aria-labelledby="pickH">
+  <div class="mbox pick">
+    <div class="mhead"><h2 id="pickH">Přidat ze Skladeb</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <input class="in" id="pickQ" type="search" placeholder="Hledat písničku nebo interpreta…" aria-label="Hledat ve Skladbách" style="width:100%">
+    <div class="pickbar"><span id="pickInfo" class="mut"></span><span class="row" style="gap:6px"><button class="tb" id="pickAll">Označit zobrazené</button><button class="tb" id="pickNone">Zrušit výběr</button></span></div>
+    <div class="picklist" id="pickList"></div>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button class="sec" data-close>Zavřít</button><button class="pri" id="pickGo" disabled>Přidat vybrané</button></div>
+  </div>
+</div>
+<div class="modal" id="expModal" hidden role="dialog" aria-modal="true" aria-labelledby="expH">
+  <div class="mbox" style="width:min(560px,100%)">
+    <div class="mhead"><h2 id="expH">Export</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <span class="lbl">Formát</span>
+    <div class="seg" id="expFmt"><button data-v="word">Word</button><button data-v="pdf">PDF</button><button data-v="txt">Text (TXT)</button><button data-v="raw">Záloha (TXT pro import)</button></div>
+    <p class="note" id="expNote" style="margin:6px 0 12px"></p>
+    <div style="display:grid;gap:8px">
+      <label class="mini"><input type="checkbox" id="expChords" checked> S akordy</label>
+      <label class="mini"><input type="checkbox" id="expTr" checked> Transpozice a kapodastr podle uloženého nastavení písničky</label>
+      <label class="mini"><input type="checkbox" id="expPage" checked> Každá písnička na novou stránku</label>
+    </div>
+    <div class="row" style="margin-top:16px;justify-content:flex-end"><button class="sec" data-close>Zrušit</button><button class="pri" id="expGo">Exportovat</button></div>
   </div>
 </div>
 <div class="modal" id="trashModal" hidden role="dialog" aria-modal="true" aria-labelledby="trashH">
@@ -1216,7 +1265,7 @@ function navInd(){const nav=$('#nav');let i=nav.querySelector('.navInd');if(!i){
 addEventListener('resize',()=>navInd());
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;if(dirty()){e.stopImmediatePropagation();guard(()=>b.click());return}
   if(b.dataset.t==='songs'){if(st.tab!=='books')setTab('books');activateAll();return}
-  if(b.dataset.t==='books'){if(st.tab!=='books')setTab('books');if(allMode||!$('#songView').hidden){if(lists.length)activate(st.list||lists[0].id);else{activateAll();openNewBook()}}return}
+  if(b.dataset.t==='books'){if(st.tab!=='books')setTab('books');showBooksHome();return}
   setTab(b.dataset.t)});
 $('#brand').onclick=()=>setTab('home');
 
@@ -1378,7 +1427,7 @@ function renderHome(){
   weather(false);
 }
 document.querySelector('.tiles').addEventListener('click',e=>{const t=e.target.closest('[data-go]');if(!t)return;const g=t.dataset.go;
-  setTab('books');if(g==='books'){if(lists.length)activate(st.list||lists[0].id);else activateAll();return}
+  setTab('books');if(g==='books'){showBooksHome();return}
   st.sort=g;save();$('#filter').value='';artistFilter='';activateAll();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(!b)return;const [bid,...f]=b.dataset.open.split('|');openSong(bid,f.join('|'))});
 
@@ -1394,15 +1443,53 @@ const srcBook=()=>bookById(st.src)||books[0];
 const songKeys=()=>new Set(books.flatMap(b=>(b.songs||[]).map(n=>b.id+'|'+n)));
 const listsOf=k=>(lists||[]).filter(l=>l.items.includes(k));
 function renderBookbar(){
-  const total=books.reduce((s,b)=>s+(b.songs||[]).length,0),keys=songKeys();
-  $('#bookbar').hidden=allMode;
-  const tc=trashCount();$('#trashBtn').hidden=!tc;$('#trashBtn').title=tc?'Koš – obnovit smazané ('+tc+')':'';$('#trashBtn .tcnt').textContent=tc?'('+tc+')':'';
-  $('#bookbar').innerHTML=lists.map(l=>`<button class="bchip" data-b="${l.id}" aria-pressed="${!allMode&&curList&&l.id===curList.id}"><i style="background:${l.color}"></i>${esc(l.name)}<small>${l.items.filter(k=>keys.has(k)).length}</small></button>`).join('')
-    +`<button class="bchip add" id="addBook">+ Nový zpěvník</button>`;
+  const total=books.reduce((s,b)=>s+(b.songs||[]).length,0);
   $('#navSongs').textContent=total||'';$('#navCount').textContent=lists.length||'';
+  if(!$('#booksHome').hidden)renderBookCards();
 }
-$('#bookbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addBook'){openNewBook();return}activate(b.dataset.b)});
-$('#trashBtn').onclick=()=>openTrash();
+function renderBookCards(){
+  const all=books.flatMap(b=>(b.songs||[]).map(n=>({...split(n),k:b.id+'|'+n}))),byK=Object.fromEntries(all.map(x=>[x.k,x]));
+  $('#bhInfo').textContent=lists.length?`${lists.length} ${plural(lists.length,'zpěvník','zpěvníky','zpěvníků')} · ${all.length} ${plural(all.length,'písnička','písničky','písniček')} ve Skladbách`:'Zatím žádný zpěvník';
+  if(!lists.length){$('#bookCards').innerHTML='<div class="bempty">Zpěvník je tvůj výběr ze Skladeb – třeba Táborák nebo Vánoční.<br>Vytvoř první tlačítkem <b>+ Nový zpěvník</b>.</div>';return}
+  $('#bookCards').innerHTML=lists.map(l=>{
+    const it=l.items.filter(k=>byK[k]),arts={};let plays=0,top=null,last=0;
+    for(const k of it){const n=(stats.songs[k]||{}).n||0;plays+=n;if(n&&(!top||n>top.n))top={n,s:byK[k]};const a=byK[k].artist;if(a)arts[a]=(arts[a]||0)+1;last=Math.max(last,(l.added||{})[k]||0)}
+    const an=Object.keys(arts).sort((a,b)=>arts[b]-arts[a]);
+    return `<div class="bcard" role="button" tabindex="0" data-b="${l.id}" style="--bc:${l.color}">
+      <button class="badd" data-pick="${l.id}" title="Přidat písničky ze Skladeb">+ Přidat</button>
+      <h2>${esc(l.name)}</h2>
+      <div class="bstats"><span><b>${it.length}</b> ${plural(it.length,'písnička','písničky','písniček')}</span><span><b>${an.length}</b> ${plural(an.length,'interpret','interpreti','interpretů')}</span><span><b>${plays}</b>× hráno</span></div>
+      <div class="bart">${an.length?esc(an.slice(0,5).join(', '))+(an.length>5?' …':''):'Zatím prázdný – přidej písničky tlačítkem + Přidat'}</div>
+      <div class="btop mut">${top?`Nejhranější: <b>${esc(top.s.title)}</b> (${top.n}×)`:''}${last?`${top?' · ':''}naposledy přidáno ${new Date(last).toLocaleDateString('cs-CZ')}`:''}</div>
+    </div>`}).join('');
+}
+async function showBooksHome(){
+  stopScroll();allMode=false;curList=null;st.all=false;save();navMark();
+  $('#listView').hidden=true;$('#songView').hidden=true;$('#booksHome').hidden=false;$('#cfgModal').hidden=true;
+  renderBookCards();window.scrollTo(0,0);
+}
+$('#bookCards').addEventListener('click',e=>{const p=e.target.closest('[data-pick]');if(p){openPick(p.dataset.pick);return}const c=e.target.closest('.bcard');if(c)activate(c.dataset.b)});
+$('#bookCards').addEventListener('keydown',e=>{const c=e.target.closest('.bcard');if(c&&(e.key==='Enter'||e.key===' ')&&e.target===c){e.preventDefault();activate(c.dataset.b)}});
+$('#addBook').onclick=()=>openNewBook();
+$('#backBooks').onclick=()=>showBooksHome();
+$('#pickBtn').onclick=()=>curList&&openPick(curList.id);
+// ---- výběr písniček ze Skladeb ----
+let pickL=null;const pickSel=new Set();
+function openPick(id){pickL=listById(id);if(!pickL)return;pickSel.clear();$('#pickQ').value='';$('#pickH').textContent=`Přidat do „${pickL.name}“`;renderPick();openModal('pickModal');setTimeout(()=>$('#pickQ').focus(),50)}
+function pickRows(){const q=norm($('#pickQ').value.trim());return books.flatMap(b=>(b.songs||[]).map(n=>({...split(n),k:b.id+'|'+n}))).filter(s=>!q||norm(s.artist).includes(q)||norm(s.title).includes(q)).sort((a,b)=>(a.artist||'~').localeCompare(b.artist||'~','cs')||a.title.localeCompare(b.title,'cs'))}
+function renderPick(){
+  const rows=pickRows(),inL=new Set(pickL.items);let html='',cur=null;
+  for(const s of rows){const a=s.artist||'Bez interpreta';if(a!==cur){cur=a;html+=`<h4>${esc(a)}</h4>`}
+    const has=inL.has(s.k);html+=`<label class="${has?'in':''}"><input type="checkbox" data-k="${esc(s.k)}" ${has||pickSel.has(s.k)?'checked':''} ${has?'disabled':''}><span>${esc(s.title)}</span>${has?'<small>už je ve zpěvníku</small>':''}</label>`}
+  $('#pickList').innerHTML=html||'<p class="empty" style="padding:12px">Nic nenalezeno.</p>';pickCount();
+}
+function pickCount(){const n=pickSel.size;$('#pickInfo').textContent=n?`Vybráno: ${n}`:'Zaškrtni písničky, které chceš přidat';$('#pickGo').disabled=!n;$('#pickGo').textContent=n?`Přidat vybrané (${n})`:'Přidat vybrané'}
+$('#pickQ').addEventListener('input',renderPick);
+$('#pickList').addEventListener('change',e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.checked?pickSel.add(c.dataset.k):pickSel.delete(c.dataset.k);pickCount()});
+$('#pickAll').onclick=()=>{for(const c of $$('#pickList input[data-k]:not(:disabled)')){c.checked=true;pickSel.add(c.dataset.k)}pickCount()};
+$('#pickNone').onclick=()=>{pickSel.clear();renderPick()};
+$('#pickGo').onclick=async()=>{const n=pickSel.size;for(const k of pickSel)addToList(pickL,k);saveLists();$('#pickModal').hidden=true;
+  if(curList===pickL){await refreshBook();msg(`Přidáno ${n} ${plural(n,'písnička','písničky','písniček')}.`)}else{renderBookCards();renderBookbar()}};
 let nb={color:COLORS[0],inst:'g'};
 function openNewBook(){nb={color:COLORS[lists.length%COLORS.length],inst:st.inst};$('#newBook').hidden=false;$('#nbName').value='';swatches($('#nbColor'),nb.color,c=>nb.color=c);$('#nbName').focus()}
 $('#nbCancel').onclick=()=>$('#newBook').hidden=true;
@@ -1416,7 +1503,7 @@ function modeUI(){
   $('#cfgBtn').textContent=allMode?'Úložiště':'Nastavení';
 }
 async function activateAll(){
-  stopScroll();allMode=true;curList=null;st.all=true;save();artistFilter='';navMark();
+  stopScroll();allMode=true;curList=null;st.all=true;save();artistFilter='';navMark();$('#booksHome').hidden=true;$('#backBooks').hidden=true;$('#pickBtn').hidden=true;$('#newBook').hidden=true;
   $('#songView').hidden=true;$('#listView').hidden=false;$('#cfgModal').hidden=true;msg('');modeUI();
   $('#bhead').style.setProperty('--bc','var(--ink)');$('#bkName').textContent='Skladby';
   await refreshBook();
@@ -1429,7 +1516,7 @@ function items(){
 }
 async function activate(id){
   const l=listById(id);if(!l){if(lists.length)return activate(lists[0].id);return activateAll()}
-  stopScroll();allMode=false;curList=l;st.all=false;st.list=l.id;save();modeUI();navMark();
+  stopScroll();allMode=false;curList=l;st.all=false;st.list=l.id;save();modeUI();navMark();$('#booksHome').hidden=true;$('#backBooks').hidden=false;$('#pickBtn').hidden=false;$('#newBook').hidden=true;artistFilter='';$('#filter').value='';
   $('#songView').hidden=true;$('#listView').hidden=false;$('#cfgModal').hidden=true;msg('');
   $('#bhead').style.setProperty('--bc',l.color);$('#bkName').textContent=l.name;
   await refreshBook();
@@ -1510,7 +1597,7 @@ $('#cfgSlot').appendChild($('#cfg'));
 $('#cfgBtn').onclick=()=>{
   const all=allMode;$('#cfg').hidden=false;$('#cfgH').textContent=all?'Úložiště':'Nastavení zpěvníku';openModal('cfgModal');
   $('#cfName').parentElement.parentElement.hidden=all;$('#cfStore').hidden=!all;$('#cfRemove').hidden=all;$('#cfFolder').hidden=true;
-  $('#cfExport').textContent=all?'Exportovat všechny písničky':'Exportovat zpěvník';
+  $('#cfExport').textContent=all?'Exportovat písničky…':'Exportovat zpěvník…';
   if(all){renderStore();$('#cfNote').textContent='Skladby jsou všechny tvoje písničky. Ve složce jsou jako .txt soubory a nic se neztratí; „v tomto prohlížeči“ se smažou s daty prohlížeče – proto doporučuju složku.';}
   else{
     const l=curList;$('#cfName').value=l.name;swatches($('#cfColor'),l.color,c=>{l.color=c;saveLists();$('#bhead').style.setProperty('--bc',c);renderBookbar()});
@@ -1535,16 +1622,49 @@ $('#srcSel').onchange=async()=>{
   st.src=v;save();renderStore();
 };
 function download(fn,txt){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain;charset=utf-8'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}
-$('#cfExport').onclick=async()=>{
-  try{const its=items().sort((a,b)=>a.n.localeCompare(b.n,'cs')),parts=[];for(const s of its)parts.push((await readSong(bookById(s.bid),s.n)).replace(/\s+$/,''));
-    const nm=allMode?'Skladby':clean(curList.name);download(nm+'.txt',parts.join('\n\n{new_song}\n\n')+'\n');msg(`Exportováno ${parts.length} písniček do souboru ${nm}.txt.`)}
-  catch(e){msg('Export selhal: '+e.message)}
+// ---- export do formátů ----
+let expFmt='word';
+$('#cfExport').onclick=()=>{$('#cfgModal').hidden=true;const n=items().length;$('#expH').textContent=(allMode?'Export Skladeb':'Export zpěvníku „'+curList.name+'“')+` (${n})`;segSet('#expFmt',expFmt);expUI();openModal('expModal')};
+function expUI(){const raw=expFmt==='raw';for(const id of['expChords','expTr'])$('#'+id).disabled=raw;$('#expPage').disabled=raw||expFmt==='txt';
+  $('#expNote').textContent={word:'Soubor .doc otevřeš ve Wordu i v LibreOffice.',pdf:'Otevře se tisk – jako tiskárnu vyber „Uložit jako PDF“ (Microsoft Print to PDF).',txt:'Obyčejný text tak, jak písničky vidíš v aplikaci.',raw:'Formát zpěvníku – soubor jde znovu naimportovat (záloha písniček).'}[expFmt]}
+$('#expFmt').onclick=e=>{const b=e.target.closest('button');if(!b)return;expFmt=b.dataset.v;segSet('#expFmt',expFmt);expUI()};
+async function expSongs(){
+  const its=items().sort((a,b)=>(a.artist||'~').localeCompare(b.artist||'~','cs')||a.title.localeCompare(b.title,'cs')),out=[];
+  const chords=$('#expChords').checked,tr=$('#expTr').checked,hide0=st.hide;
+  try{st.hide=!chords;
+    for(const s of its){const raw=await readSong(bookById(s.bid),s.n),p=parseBook(raw,s.n)[0]||{body:''},body=(p.body||'').replace(/^\n+|\s+$/g,'');
+      const sh=tr?(p.t||0):0,k=keyOf(chordsOf(body)),r=render(body,sh,useFlat(k?{r:k.r+sh,m:k.m}:null));
+      out.push({title:p.title||s.title,artist:p.artist||s.artist,capo:tr?(p.c||0):0,raw:raw.replace(/\s+$/,''),plain:r.plain,html:r.html})}
+  }finally{st.hide=hide0}
+  return out;
+}
+function expHtml(name,songs,page,forWord){
+  const toc=songs.map((s,i)=>`<li>${esc(s.title)}${s.artist?' – <i>'+esc(s.artist)+'</i>':''}</li>`).join('');
+  const body=songs.map((s,i)=>`<div class="song"${page&&i?' style="page-break-before:always;break-before:page"':''}><h2>${esc(s.title)}</h2>${s.artist?`<p class="a">${esc(s.artist)}</p>`:''}${s.capo?`<p class="a">Kapodastr: ${s.capo}. pražec</p>`:''}<pre>${s.html}</pre></div>`).join('');
+  return `<!DOCTYPE html><html${forWord?' xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"':''}><head><meta charset="utf-8"><title>${esc(name)}</title><style>
+  body{font-family:Calibri,Arial,sans-serif;color:#222;margin:${forWord?'0':'16mm'}}h1{font-size:26pt;margin:0 0 4pt}h2{font-size:16pt;margin:14pt 0 2pt}.a{margin:0 0 6pt;color:#555;font-style:italic}
+  pre{font-family:"Courier New",monospace;font-size:10.5pt;line-height:1.25;white-space:pre-wrap;margin:6pt 0}.c{color:#c4510f;font-weight:bold}ol{columns:2;font-size:11pt}
+  @page{margin:14mm}</style></head><body><h1>${esc(name)}</h1><p class="a">${songs.length} ${plural(songs.length,'písnička','písničky','písniček')} · Patisův zpěvník · ${new Date().toLocaleDateString('cs-CZ')}</p><ol>${toc}</ol><div style="page-break-before:always;break-before:page"></div>${body}</body></html>`;
+}
+$('#expGo').onclick=async()=>{
+  const b=$('#expGo');b.disabled=true;b.textContent='Připravuji…';
+  try{const name=allMode?'Skladby':curList.name,fn=clean(name)||'Zpevnik',songs=await expSongs(),page=$('#expPage').checked;
+    if(expFmt==='raw')downloadAs(fn+'.txt',songs.map(s=>s.raw).join('\n\n{new_song}\n\n')+'\n','text/plain');
+    else if(expFmt==='txt')downloadAs(fn+'.txt',songs.map(s=>[s.title+(s.artist?' – '+s.artist:''),s.capo?'Kapodastr: '+s.capo:'','',s.plain].filter((x,i)=>x||i>1).join('\n')).join('\n\n\n')+'\n','text/plain');
+    else if(expFmt==='word')downloadAs(fn+'.doc','﻿'+expHtml(name,songs,page,true),'application/msword');
+    else{const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.appendChild(f);
+      f.contentDocument.open();f.contentDocument.write(expHtml(name,songs,page,false));f.contentDocument.close();
+      setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){}setTimeout(()=>f.remove(),60000)},300)}
+    $('#expModal').hidden=true;msg(`Exportováno ${songs.length} ${plural(songs.length,'písnička','písničky','písniček')}.`);
+  }catch(e){msg('Export selhal: '+e.message)}
+  finally{b.disabled=false;b.textContent='Exportovat'}
 };
+function downloadAs(fn,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:type+';charset=utf-8'}));a.download=fn;document.body.appendChild(a);a.click();a.remove()}
 $('#cfRemove').onclick=async()=>{
   const b=$('#cfRemove');if(!curList)return;
   if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Opravdu smazat? Písničky ve Skladbách zůstanou – klikni znovu';return}
   const old=curList;lists=lists.filter(l=>l!==old);saveLists();
-  if(lists.length)await activate(lists[0].id);else await activateAll();
+  await showBooksHome();
   msg(`Zpěvník „${old.name}“ je smazaný. Písničky zůstaly ve Skladbách.`);
 };
 function addToList(l,key){if(!l.items.includes(key)){l.items.push(key);l.added[key]=Date.now();saveLists()}}
@@ -2373,8 +2493,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.35',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.36',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.36','5. 12. 2026','Zpěvníky: přehled zpěvníků s podrobnostmi místo lišty, zpět na seznam zpěvníků, + Přidat ze Skladeb – zaškrtáš víc písniček najednou; export do Wordu, PDF nebo TXT.'],
  ['1.35','5. 12. 2026','Tlačítka Předchozí / Další skladba jsou nižší (v jednom řádku); pryč zbytečné texty u metronomu a „Nastavení uloženo“.'],
  ['1.34','5. 12. 2026','Nápověda se otevírá od začátku; rámeček Auto posun je menší (vše v jednom řádku); po kliku vedle názvu nebo interpreta už nebliká kurzor.'],
  ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat.'],
