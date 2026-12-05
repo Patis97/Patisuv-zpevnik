@@ -53,6 +53,7 @@ main{padding:clamp(16px,3vw,32px);width:100%;max-width:1400px;margin-inline:auto
 .sec.danger{color:var(--red);border-color:var(--red)}
 .tb{height:38px;min-width:40px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:600 14px Nunito,sans-serif;cursor:pointer;white-space:nowrap}
 .tb[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tb.del{color:var(--red)}.tb.del.ok{background:var(--red);color:#fff;border-color:var(--red)}
 input.in{height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font:16px Nunito,sans-serif;background:var(--bg);color:var(--ink);flex:1 1 180px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .seg button{min-height:40px;padding:0 12px;border:0;background:none;font:500 14px Nunito,sans-serif;cursor:pointer;white-space:nowrap}
@@ -572,6 +573,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
               <button class="tb" id="focusBtn" style="border-color:var(--red);color:var(--red)">Režim soustředění</button>
               <button class="tb" id="copyBtn">Do zpěvníku…</button>
               <button class="tb" id="editBtn">Upravit</button>
+              <button class="tb del" id="delBtn" title="Smazat písničku">Smazat</button>
               <button class="tb" id="print">Tisk</button>
               <button class="tb" id="copy">Kopírovat</button>
             </div>
@@ -1628,12 +1630,16 @@ $('#eSave').onclick=async()=>{
     await refreshBook();endEdit();smsg('Uloženo.');
   }catch(e){smsg('Uložení selhalo: '+e.message)}
 };
-$('#eDel').onclick=async()=>{
-  const b=$('#eDel');
-  if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Smaže se ze Skladeb i ze všech zpěvníků'+(bookById(song.bid).kind==='folder'?' (i soubor ve složce)':'')+' – klikni znovu (půjde do koše)';return}
+async function deleteSong(b,short){
+  if(!song||!song.file)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('ok');b.textContent=short?'Opravdu smazat? Klikni znovu':'Smaže se ze Skladeb i ze všech zpěvníků'+(bookById(song.bid).kind==='folder'?' (i soubor ve složce)':'')+' – klikni znovu (půjde do koše)';
+    clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.ok;b.classList.remove('ok');b.textContent=short?'Smazat':'Smazat písničku'},5000);return}
+  clearTimeout(b._t);delete b.dataset.ok;b.classList.remove('ok');b.textContent=short?'Smazat':'Smazat písničku';
   try{const sb=bookById(song.bid);let txt='';try{txt=await readSong(sb,song.file)}catch(e){}if(txt)await trashSong(sb,song.file,txt);await delSong(sb,song.file);dropKey(songKey());delete stats.songs[songKey()];saveStats();song=null;editing=false;$('#editBox').hidden=true;await refreshBook();$('#songView').hidden=true;$('#listView').hidden=false;msg('Písnička je v koši – vrátíš ji tlačítkem „Koš – obnovit smazané“.')}
   catch(e){smsg('Smazání selhalo: '+e.message)}
-};
+}
+$('#eDel').onclick=()=>deleteSong($('#eDel'));
+$('#delBtn').onclick=()=>deleteSong($('#delBtn'),true);
 
 // ---------- copy / move a song to another songbook ----------
 function renderCopy(){
@@ -1688,7 +1694,7 @@ function lineInlineToAbove(l){
     const col=ly.length;if(ch.length>col)ch+=' ';else ch+=' '.repeat(col-ch.length);ch+=m[1];
   }
   ly+=l.slice(last);if(!any)return[l];
-  return ly.trim()?[ch.replace(/\s+$/,''),ly]:[ch.trim().replace(/\s+/g,'  ')];
+  return ly.trim()?[ch.replace(/\s+$/,''),ly]:[ch.replace(/\s+$/,'')];
 }
 function inlineToAbove(){const out=[];for(const l of $('#eBody').value.split('\n'))out.push(...lineInlineToAbove(l));$('#eBody').value=out.join('\n');update()}
 $('#eInline').onclick=()=>{inlineToAbove();if(eMode==='click')renderCEdit();smsg('Akordy jsou nad řádky.')};
@@ -1752,6 +1758,12 @@ function extractSong(html,url){
     const bl=doc.querySelectorAll('.block');
     if(bl.length){lines=[];for(const b of bl){if(lines.length)lines.push('');const ls=b.querySelectorAll('.line');if(!ls.length){lines.push(b.textContent.trim());continue}for(const ln of ls)lines.push(walk(ln,n=>n.classList&&n.classList.contains('chord')))}}
     const h1=doc.querySelector('h1 strong')?.textContent.trim()||T.replace(/\s*-\s*správné akordy.*$/,'').replace(/\s*~.*$/,'');[artist,title]=split2(h1,' - ');
+  }else if(host.endsWith('pisnicky-akordy.cz')){
+    const c=doc.querySelector('#songtext pre')||doc.querySelector('#songtext');
+    if(c)lines=c.textContent.split('\n');
+    const h1=doc.querySelector('h1')?.textContent.trim()||'';
+    [artist,title]=split2(T.replace(/\s*-\s*akordy a text.*$/i,'').replace(/\s*\|.*$/,'').trim(),' - ');
+    if(!title&&h1){title=h1}
   }else if(host.endsWith('supermusic.cz')||host.endsWith('supermusic.sk')){
     const c=doc.querySelector('#chordText');
     if(c)lines=walk(c,n=>n.tagName==='A'&&n.classList.contains('chord')).split('\n');
@@ -1762,7 +1774,9 @@ function extractSong(html,url){
     const isCh=n=>CH_RE.test(n.textContent.trim())&&(/chord|akord|ch/i.test(n.className||'')||/^(SUP|B|STRONG|SPAN|A|EM|I)$/.test(n.tagName))&&n.querySelectorAll('*').length<4;
     let best=null,bn=0;
     for(const el of doc.body?doc.body.querySelectorAll('div,pre,section,article,td,p'):[]){if(el.closest('nav,header,footer,select'))continue;const n=[...el.querySelectorAll('*')].filter(isCh).length;if(n>bn||(n===bn&&best&&el.contains(best))){bn=n;best=el}}
-    if(best&&bn>=3){let el=best;while(el.parentElement&&[...el.parentElement.querySelectorAll('*')].filter(isCh).length===bn&&el.parentElement.textContent.length<el.textContent.length*1.3)el=el.parentElement;lines=walk(el,isCh).split('\n')}
+    const pre=best&&(best.closest('pre')||(best.querySelector('pre')&&[...best.querySelector('pre').querySelectorAll('*')].filter(isCh).length===bn?best.querySelector('pre'):null));
+    if(pre&&bn>=3){lines=pre.textContent.split('\n')}
+    else if(best&&bn>=3){let el=best;while(el.parentElement&&[...el.parentElement.querySelectorAll('*')].filter(isCh).length===bn&&el.parentElement.textContent.length<el.textContent.length*1.3)el=el.parentElement;lines=walk(el,isCh).split('\n')}
     else{const pre=[...doc.querySelectorAll('pre')].sort((a,b)=>b.textContent.length-a.textContent.length)[0];if(pre)lines=pre.textContent.split('\n')}
     const h1=doc.querySelector('h1')?.textContent.trim()||'';const t=(h1.includes(' - ')||!T?h1:T).replace(/\[.*?\]|\|.*$|akordy a text.*$|- akordy.*$/gi,'').trim();
     [artist,title]=split2(t,' - ');if(!title){title=artist;artist=''}
@@ -2182,8 +2196,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.27',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.28',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.28','5. 12. 2026','Import z pisnicky-akordy.cz s akordy na správných místech; tlačítko Smazat vedle Upravit.'],
  ['1.27','5. 12. 2026','Režim soustředění: větší písmo, sloupce vyrovnané bez prázdných míst; dlouhá sloka může pokračovat v dalším sloupci, akord se od řádku neodtrhne.'],
  ['1.26','5. 12. 2026','Aplikace si novou verzi stáhne hned; když je nová verze na GitHubu, ukáže tlačítko pro aktualizaci.'],
  ['1.25','5. 12. 2026','Metronom přímo u písničky (vpravo pod kapodastrem) a v režimu soustředění, blikající doby, volba bez zvuku.'],
