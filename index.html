@@ -27,6 +27,7 @@ button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .mut{color:var(--mut)}
 [hidden]{display:none!important}
+body{caret-color:transparent}input,textarea,select,[contenteditable]{caret-color:auto}
 
 /* frame */
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
@@ -2360,7 +2361,7 @@ addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
 const APP_VERSION='1.33',APP_DATE='5. 12. 2026';
 const CHANGES=[
- ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat.'],
+ ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat; po kliku vedle názvu nebo interpreta už nebliká kurzor.'],
  ['1.32','5. 12. 2026','Skladby: písmeno abecedy už neschová první písničku; filtr interpreta jde zrušit štítkem ✕ nebo klikem na nadpis; Úložiště a Nastavení v okně; levý panel jde plynule skrýt tlačítkem vlevo nahoře; označení v menu plynule klouže.'],
  ['1.31','5. 12. 2026','Skladby: bez lišty se zpěvníky, hledání vždy v interpretech i názvech, Koš hned vedle Úložiště.'],
  ['1.30','5. 12. 2026','Plynulé přechody (datum v záhlaví, stránky, okna); Vzhled hned nad Daty a zálohou; ukulele odstraněno – jen kytara.'],
