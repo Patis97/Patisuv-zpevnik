@@ -243,7 +243,7 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .picklist label:hover{background:var(--soft)}
 .picklist input{width:18px;height:18px;accent-color:var(--red);flex:none}
 .picklist label span{flex:1;min-width:0}.picklist label small{color:var(--mut)}
-.picklist label.in{opacity:.55;cursor:default}
+.picklist label.in small{color:var(--red)}
 .back{border:0;background:none;color:var(--mut);font:600 15px Nunito,sans-serif;cursor:pointer;padding:6px 0;margin-bottom:6px}
 .shead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
 .shead h1{font-size:clamp(26px,3.6vw,38px);line-height:1.05}
@@ -690,6 +690,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
               <button class="tb" id="focusBtn" style="border-color:var(--red);color:var(--red)">Režim soustředění</button>
               <button class="tb" id="copyBtn">Do zpěvníku…</button>
               <button class="tb" id="editBtn">Upravit</button>
+              <button class="tb del" id="rmList" hidden title="Odebere písničku jen z tohoto zpěvníku – ve Skladbách zůstane">Odebrat ze zpěvníku</button>
               <button class="tb del" id="delBtn" title="Smazat písničku">Smazat</button>
               <button class="tb" id="print">Tisk</button>
               <button class="ibtn" data-help title="Jak to funguje" aria-label="Nápověda – jak to funguje">i</button>
@@ -1474,22 +1475,22 @@ $('#addBook').onclick=()=>openNewBook();
 $('#backBooks').onclick=()=>showBooksHome();
 $('#pickBtn').onclick=()=>curList&&openPick(curList.id);
 // ---- výběr písniček ze Skladeb ----
-let pickL=null;const pickSel=new Set();
-function openPick(id){pickL=listById(id);if(!pickL)return;pickSel.clear();$('#pickQ').value='';$('#pickH').textContent=`Přidat do „${pickL.name}“`;renderPick();openModal('pickModal');setTimeout(()=>$('#pickQ').focus(),50)}
+let pickL=null;const pickSel=new Set(),pickRm=new Set();
+function openPick(id){pickL=listById(id);if(!pickL)return;pickSel.clear();pickRm.clear();$('#pickQ').value='';$('#pickH').textContent=`Písničky ve zpěvníku „${pickL.name}“`;renderPick();openModal('pickModal');setTimeout(()=>$('#pickQ').focus(),50)}
 function pickRows(){const q=norm($('#pickQ').value.trim());return books.flatMap(b=>(b.songs||[]).map(n=>({...split(n),k:b.id+'|'+n}))).filter(s=>!q||norm(s.artist).includes(q)||norm(s.title).includes(q)).sort((a,b)=>(a.artist||'~').localeCompare(b.artist||'~','cs')||a.title.localeCompare(b.title,'cs'))}
 function renderPick(){
   const rows=pickRows(),inL=new Set(pickL.items);let html='',cur=null;
   for(const s of rows){const a=s.artist||'Bez interpreta';if(a!==cur){cur=a;html+=`<h4>${esc(a)}</h4>`}
-    const has=inL.has(s.k);html+=`<label class="${has?'in':''}"><input type="checkbox" data-k="${esc(s.k)}" ${has||pickSel.has(s.k)?'checked':''} ${has?'disabled':''}><span>${esc(s.title)}</span>${has?'<small>už je ve zpěvníku</small>':''}</label>`}
+    const has=inL.has(s.k);html+=`<label class="${has?'in':''}"><input type="checkbox" data-k="${esc(s.k)}" ${has?(pickRm.has(s.k)?'':'checked'):(pickSel.has(s.k)?'checked':'')}><span>${esc(s.title)}</span>${has?`<small>${pickRm.has(s.k)?'bude odebrána':'ve zpěvníku'}</small>`:''}</label>`}
   $('#pickList').innerHTML=html||'<p class="empty" style="padding:12px">Nic nenalezeno.</p>';pickCount();
 }
-function pickCount(){const n=pickSel.size;$('#pickInfo').textContent=n?`Vybráno: ${n}`:'Zaškrtni písničky, které chceš přidat';$('#pickGo').disabled=!n;$('#pickGo').textContent=n?`Přidat vybrané (${n})`:'Přidat vybrané'}
+function pickCount(){const n=pickSel.size,m=pickRm.size;$('#pickInfo').textContent=n||m?[n?`přidat ${n}`:'',m?`odebrat ${m}`:''].filter(Boolean).join(' · '):'Zaškrtni, co přidat – odškrtnutím písničku ze zpěvníku odebereš';$('#pickGo').disabled=!(n||m);$('#pickGo').textContent=n&&!m?`Přidat vybrané (${n})`:n||m?'Uložit změny':'Přidat vybrané'}
 $('#pickQ').addEventListener('input',renderPick);
-$('#pickList').addEventListener('change',e=>{const c=e.target.closest('input[data-k]');if(!c)return;c.checked?pickSel.add(c.dataset.k):pickSel.delete(c.dataset.k);pickCount()});
-$('#pickAll').onclick=()=>{for(const c of $$('#pickList input[data-k]:not(:disabled)')){c.checked=true;pickSel.add(c.dataset.k)}pickCount()};
-$('#pickNone').onclick=()=>{pickSel.clear();renderPick()};
-$('#pickGo').onclick=async()=>{const n=pickSel.size;for(const k of pickSel)addToList(pickL,k);saveLists();$('#pickModal').hidden=true;
-  if(curList===pickL){await refreshBook();msg(`Přidáno ${n} ${plural(n,'písnička','písničky','písniček')}.`)}else{renderBookCards();renderBookbar()}};
+$('#pickList').addEventListener('change',e=>{const c=e.target.closest('input[data-k]');if(!c)return;const k=c.dataset.k;if(pickL.items.includes(k)){c.checked?pickRm.delete(k):pickRm.add(k);c.parentElement.querySelector('small').textContent=c.checked?'ve zpěvníku':'bude odebrána'}else c.checked?pickSel.add(k):pickSel.delete(k);pickCount()});
+$('#pickAll').onclick=()=>{for(const c of $$('#pickList input[data-k]')){c.checked=true;const k=c.dataset.k;if(pickL.items.includes(k))pickRm.delete(k);else pickSel.add(k)}renderPick()};
+$('#pickNone').onclick=()=>{pickSel.clear();pickRm.clear();renderPick()};
+$('#pickGo').onclick=async()=>{const n=pickSel.size,m=pickRm.size;for(const k of pickSel)addToList(pickL,k);for(const k of pickRm)rmFromList(pickL,k);saveLists();$('#pickModal').hidden=true;
+  if(curList===pickL){await refreshBook();msg([n?`Přidáno ${n}`:'',m?`odebráno ${m}`:''].filter(Boolean).join(', ').replace(/^o/,'O')+` ${plural(n||m,'písnička','písničky','písniček')}.`)}else{renderBookCards();renderBookbar()}};
 let nb={color:COLORS[0],inst:'g'};
 function openNewBook(){nb={color:COLORS[lists.length%COLORS.length],inst:st.inst};$('#newBook').hidden=false;$('#nbName').value='';swatches($('#nbColor'),nb.color,c=>nb.color=c);$('#nbName').focus()}
 $('#nbCancel').onclick=()=>$('#newBook').hidden=true;
@@ -1956,7 +1957,12 @@ $('#copyList').addEventListener('click',e=>{
   saveLists();renderCopy();renderBookbar();renderSongLists();
 });
 $('#copyNewBtn').onclick=()=>{const n=$('#copyNew').value.trim();if(!n){$('#copyNew').focus();return}const l=newList(n);addToList(l,songKey());$('#copyNew').value='';renderCopy();renderBookbar();renderSongLists();$('#copyMsg').textContent='Vytvořen zpěvník '+n+' a písnička je v něm.'};
-function renderSongLists(){const ls=song&&song.file&&!allMode?listsOf(songKey()):[];$('#sLists').innerHTML=ls.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join('')}
+function renderSongLists(){const ls=song&&song.file&&!allMode?listsOf(songKey()):[];$('#sLists').innerHTML=ls.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join('');
+  $('#back').textContent=allMode||!curList?'← Zpět na seznam skladeb':'← Zpět na zpěvník '+curList.name;const rb=$('#rmList');rb.hidden=!(song&&song.file&&!allMode&&curList&&curList.items.includes(songKey()));delete rb.dataset.ok;rb.classList.remove('ok');rb.textContent='Odebrat ze zpěvníku'}
+function rmFromList(l,k){l.items=l.items.filter(x=>x!==k);if(l.added)delete l.added[k];saveLists()}
+$('#rmList').onclick=async()=>{const b=$('#rmList');if(!curList||!song)return;
+  if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('ok');b.textContent='Opravdu odebrat? Klikni znovu';clearTimeout(b._t);b._t=setTimeout(()=>{delete b.dataset.ok;b.classList.remove('ok');b.textContent='Odebrat ze zpěvníku'},5000);return}
+  const t=song.title;rmFromList(curList,songKey());stopScroll();song=null;$('#songView').hidden=true;$('#listView').hidden=false;await refreshBook();msg(`„${t}“ je odebraná ze zpěvníku „${curList.name}“. Ve Skladbách zůstala.`)};
 
 // ---------- smart chord editor: pick a chord, click a letter ----------
 let eMode=st.eMode||'click',pRoot=0,pQual='',pErase=false;
@@ -2493,8 +2499,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.36',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.37',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.37','5. 12. 2026','Odebrání písničky ze zpěvníku: tlačítko u písničky, nebo odškrtnutím v okně + Přidat ze Skladeb. Ve Skladbách písnička zůstane. Tlačítko Zpět ukazuje, kam se vracíš (seznam skladeb / zpěvník).'],
  ['1.36','5. 12. 2026','Zpěvníky: přehled zpěvníků s podrobnostmi místo lišty, zpět na seznam zpěvníků, + Přidat ze Skladeb – zaškrtáš víc písniček najednou; export do Wordu, PDF nebo TXT; ve Skladbách se u písničky neukazuje, ve kterém je zpěvníku.'],
  ['1.35','5. 12. 2026','Tlačítka Předchozí / Další skladba jsou nižší (v jednom řádku); pryč zbytečné texty u metronomu a „Nastavení uloženo“.'],
  ['1.34','5. 12. 2026','Nápověda se otevírá od začátku; rámeček Auto posun je menší (vše v jednom řádku); po kliku vedle názvu nebo interpreta už nebliká kurzor.'],
