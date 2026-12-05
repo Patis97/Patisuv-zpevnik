@@ -940,7 +940,7 @@ const EXT=/\.(txt|cho|chopro|chordpro)$/i;
 const norm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function split(n){const b=n.replace(EXT,'');const i=b.indexOf(' - ');return i>0?{n,artist:b.slice(0,i).trim(),title:b.slice(i+3).trim()}:{n,artist:'',title:b}}
 function serialize(s){
-  return `{title: ${s.title||'Bez názvu'}}\n`+(s.artist?`{artist: ${s.artist}}\n`:'')+`{capo: ${s.c||0}}\n{transpose: ${s.t||0}}\n`+(s.speed?`{scroll: ${s.speed}}\n`:'')+(s.bpm?`{tempo: ${s.bpm}}\n`:'')+(s.dur?`{duration: ${s.dur}}\n`:'')+(s.delay?`{delay: ${s.delay}}\n`:'')+(s.body||'').replace(/\s+$/,'')+'\n';
+  return `{title: ${s.title||'Bez názvu'}}\n`+(s.artist?`{artist: ${s.artist}}\n`:'')+`{capo: ${s.c||0}}\n{transpose: ${s.t||0}}\n`+(s.speed?`{scroll: ${s.speed}}\n`:'')+(s.bpm?`{tempo: ${s.bpm}}\n`:'')+(s.dur?`{duration: ${s.dur}}\n`:'')+(s.delay?`{delay: ${s.delay}}\n`:'')+(s.cols?`{columns: ${s.cols}}\n`:'')+(s.hide?`{textonly: 1}\n`:'')+(s.body||'').replace(/\s+$/,'')+'\n';
 }
 function parseBook(text,fallback){
   const songs=[];let s=null;
@@ -959,11 +959,13 @@ function parseBook(text,fallback){
       else if(k==='tempo'||k==='bpm')s.bpm=parseInt(v)||null;
       else if(k==='duration'){const m=v.match(/^(\d+):(\d{1,2})$/);s.dur=m?(+m[1])*60+(+m[2]):(parseInt(v)||null)}
       else if(k==='delay')s.delay=parseInt(v)||0;
+      else if(k==='columns')s.cols=Math.max(0,Math.min(4,parseInt(v)||0));
+      else if(k==='textonly')s.hide=v.trim()!=='0';
       else s.lines.push(l);
       continue}
     s.lines.push(l);
   }
-  const out=songs.map(x=>{while(x.lines.length&&!x.lines[0].trim())x.lines.shift();return{title:x.title,artist:x.artist,c:x.c,t:x.t,speed:x.speed||null,bpm:x.bpm||null,dur:x.dur||null,delay:x.delay||0,meta:!!x.meta,body:x.lines.join('\n').replace(/\s+$/,'')}}).filter(x=>x.body||x.title);
+  const out=songs.map(x=>{while(x.lines.length&&!x.lines[0].trim())x.lines.shift();return{title:x.title,artist:x.artist,c:x.c,t:x.t,speed:x.speed||null,bpm:x.bpm||null,dur:x.dur||null,delay:x.delay||0,cols:x.cols||0,hide:!!x.hide,meta:!!x.meta,body:x.lines.join('\n').replace(/\s+$/,'')}}).filter(x=>x.body||x.title);
   if(out.length===1&&!out[0].title){const b=fallback.replace(EXT,'');const p=b.split(' - ');if(p.length>1&&!out[0].artist){out[0].artist=p.shift().trim();out[0].title=p.join(' - ').trim()}else out[0].title=b}
   out.forEach((x,i)=>{if(!x.title)x.title=fallback.replace(EXT,'')+' '+(i+1)});
   return out;
@@ -1497,21 +1499,21 @@ async function openSong(bid,file){
 function showSong(s){
   loading=true;song=s;editing=false;$('#editBox').hidden=true;$('#editBtn').setAttribute('aria-pressed','false');
   const saved=load('kapo-songs',{})[s.bid+'|'+s.file]||load('kapo-songs',{})[s.file];
-  if(!s.meta&&saved){s.t=saved.t;s.c=saved.c;s.speed=saved.speed||s.speed;s.bpm=saved.bpm||s.bpm;s.dur=saved.dur||s.dur;s.delay=saved.delay??s.delay}
-  st.t=s.t||0;st.c=s.c||0;st.dur=s.dur||null;st.delay=s.delay||0;
+  if(!s.meta&&saved){s.t=saved.t;s.c=saved.c;s.speed=saved.speed||s.speed;s.bpm=saved.bpm||s.bpm;s.dur=saved.dur||s.dur;s.delay=saved.delay??s.delay;s.cols=saved.cols??s.cols;s.hide=saved.hide??s.hide}
+  st.t=s.t||0;st.c=s.c||0;st.dur=s.dur||null;st.delay=s.delay||0;st.fCols=s.cols||0;st.hide=!!s.hide;
   stopScroll();$('#out').scrollTop=0;if(s.speed)setSpeed(s.speed);if(s.bpm)setBpm(s.bpm);syncScrollUI();
   sig=sigOf();loading=false;smsg('');update();
 }
 function settingsChanged(){
   if(loading||!song)return;const s=sigOf();if(s===sig)return;sig=s;
   const k=songKey();if(!k)return;
-  const all=load('kapo-songs',{});all[k]={t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay};store('kapo-songs',all);scheduleData(bookById(song.bid));
+  const all=load('kapo-songs',{});all[k]={t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay,cols:st.fCols||0,hide:!!st.hide};store('kapo-songs',all);scheduleData(bookById(song.bid));
   clearTimeout(persistT);persistT=setTimeout(persistMeta,900);
 }
 async function persistMeta(){
   if(!song||!song.file||editing)return;const b=bookById(song.bid);if(!b)return;
   try{const txt=await readSong(b,song.file);const p=parseBook(txt,song.file);if(p.length!==1)return;
-    const s=p[0];s.t=st.t;s.c=st.c;s.speed=st.speed;s.bpm=st.bpm;s.dur=st.dur||null;s.delay=st.delay||0;await writeSong(b,song.file,serialize(s));smsg('Nastavení uloženo k písničce.')}catch(e){}
+    const s=p[0];s.t=st.t;s.c=st.c;s.speed=st.speed;s.bpm=st.bpm;s.dur=st.dur||null;s.delay=st.delay||0;s.cols=st.fCols||0;s.hide=!!st.hide;await writeSong(b,song.file,serialize(s));smsg('Nastavení uloženo k písničce.')}catch(e){}
 }
 const X=n=>40+920*2*(1-Math.pow(2,-n/12));
 const SY=[30,52,74,96,118,140];
@@ -1591,7 +1593,7 @@ $('#eSave').onclick=async()=>{
   if(!title){smsg('Doplň název písničky.');$('#eTitle').focus();return}
   const fn=fname(title,artist);
   if(fn!==song.file&&(b.songs||[]).includes(fn)&&$('#eSave').dataset.ok!==fn){$('#eSave').dataset.ok=fn;smsg('Písnička s tímhle názvem už ve Skladbách je – klikni na Uložit znovu a přepíše se.');return}
-  const s={title,artist,body:$('#eBody').value,t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay};
+  const s={title,artist,body:$('#eBody').value,t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay,cols:st.fCols||0,hide:!!st.hide};
   try{
     await writeSong(b,fn,serialize(s));
     if(song.file&&song.file!==fn){try{await delSong(b,song.file)}catch(e){}
@@ -1891,7 +1893,7 @@ $('#fPrevS').onclick=()=>goSong($('#fPrevS').dataset.go);$('#fNextS').onclick=()
 // ---------- auto scroll: by song length (default) or by speed, optional start delay ----------
 const out=$('#out'),play=$('#play'),speed=$('#speed');
 let running=false,tapPaused=false,raf=0,lastT=0,pos=0,begin=0,startAt=0,endAt=0,durFrac=1;
-const sigOf=()=>[st.t,st.c,st.speed,st.bpm,st.dur,st.delay].join('|');
+const sigOf=()=>[st.t,st.c,st.speed,st.bpm,st.dur,st.delay,st.fCols||0,!!st.hide].join('|');
 const fmtDur=s=>s?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'';
 function parseDur(v){v=String(v).trim();const m=v.match(/^(\d{1,2})[:.,](\d{1,2})$/);if(m)return(+m[1])*60+(+m[2]);const n=parseInt(v);return n>0?(n<=15?n*60:n):null}
 function setSpeed(v){st.speed=Math.max(1,Math.min(100,+v||40));speed.value=st.speed;$('#spdVal').textContent=st.speed;save()}
@@ -1969,7 +1971,7 @@ function renderFocus(){
 function openFocus(){$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function closeFocus(){$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
-$('#fCols').onclick=()=>{st.fCols=((st.fCols||0)+1)%5;save();renderFocus()};
+$('#fCols').onclick=()=>{st.fCols=((st.fCols||0)+1)%5;save();renderFocus();settingsChanged()};
 $('#fHide').onclick=()=>{st.hide=!st.hide;update();renderFocus()};
 let fr=0;addEventListener('resize',()=>{if($('#focus').hidden)return;clearTimeout(fr);fr=setTimeout(renderFocus,120)});
 document.addEventListener('fullscreenchange',()=>{if(!$('#focus').hidden)setTimeout(renderFocus,150)});
@@ -2101,8 +2103,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.23',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.24',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.24','5. 12. 2026','Sloupce a „Jen text“ si pamatuje každá písnička zvlášť.'],
  ['1.23','5. 12. 2026','Počítadlo bylo / zbývá, šipky ← → a mezerník na další písničku, režim soustředění vždy celá písnička na obrazovce, názvy bez čísel ze zpěvníku.'],
  ['1.22','5. 12. 2026','Předchozí / další píseň (ve zpěvníku) a skladba (ve Skladbách) – u písničky i v režimu soustředění, s náhledem názvu.'],
  ['1.21','4. 12. 2026','Skladby jsou hlavní knihovna, zpěvníky jsou tvoje výběry z ní. Smazáním zpěvníku písničky nezmizí; „Nezařazené“ už nejsou.'],
