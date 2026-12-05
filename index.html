@@ -297,6 +297,11 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .snav em{font-style:normal;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .snav .pos{align-self:center;font-size:13px;color:var(--mut);text-align:center;white-space:nowrap;line-height:1.4}
 .snav .pos b{font-size:15px;color:var(--ink)}
+/* užší tlačítka */
+.snav button{display:flex;align-items:baseline;gap:4px 10px;min-height:0;padding:7px 14px;border-radius:12px;flex-wrap:nowrap;min-width:0}
+.snav button.nx{justify-content:flex-end}.snav button.nx small{order:3}
+.snav button small{flex:none}.snav button b{font-size:15px;min-width:0}.snav button em{min-width:0}
+.snav .pos{line-height:1.25;font-size:12px}
 @media(max-width:600px){.snav{grid-template-columns:1fr 1fr}.snav .pos{grid-column:1/-1;grid-row:1}}
 .fnav{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;pointer-events:none;z-index:2}
 .fside{pointer-events:auto;max-width:40%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
@@ -726,7 +731,6 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
               <button class="pri" id="smPlay">▶ Spustit</button></div>
             <div class="mbeats" id="smBeats"></div>
             <div class="row" style="gap:6px"><button class="tb" id="smTap">Ťukni do rytmu</button><button class="tb" id="smMute" aria-pressed="false">Bez zvuku</button></div>
-            <p class="note" style="margin:0">Tempo si pamatuje každá písnička. Metronom hraje dál i v režimu soustředění.</p>
           </div>
         </aside>
       </div>
@@ -1707,7 +1711,7 @@ function settingsChanged(){
 async function persistMeta(){
   if(!song||!song.file||editing)return;const b=bookById(song.bid);if(!b)return;
   try{const txt=await readSong(b,song.file);const p=parseBook(txt,song.file);if(p.length!==1)return;
-    const s=p[0];s.t=st.t;s.c=st.c;s.speed=st.speed;s.bpm=st.bpm;s.dur=st.dur||null;s.delay=st.delay||0;s.cols=st.fCols||0;s.hide=!!st.hide;await writeSong(b,song.file,serialize(s));smsg('Nastavení uloženo k písničce.')}catch(e){}
+    const s=p[0];s.t=st.t;s.c=st.c;s.speed=st.speed;s.bpm=st.bpm;s.dur=st.dur||null;s.delay=st.delay||0;s.cols=st.fCols||0;s.hide=!!st.hide;await writeSong(b,song.file,serialize(s))}catch(e){}
 }
 const X=n=>40+920*2*(1-Math.pow(2,-n/12));
 const SY=[30,52,74,96,118,140];
@@ -2369,8 +2373,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.34',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.35',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.35','5. 12. 2026','Tlačítka Předchozí / Další skladba jsou nižší (v jednom řádku); pryč zbytečné texty u metronomu a „Nastavení uloženo“.'],
  ['1.34','5. 12. 2026','Nápověda se otevírá od začátku; rámeček Auto posun je menší (vše v jednom řádku); po kliku vedle názvu nebo interpreta už nebliká kurzor.'],
  ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat.'],
  ['1.32','5. 12. 2026','Skladby: písmeno abecedy už neschová první písničku; filtr interpreta jde zrušit štítkem ✕ nebo klikem na nadpis; Úložiště a Nastavení v okně; levý panel jde plynule skrýt tlačítkem vlevo nahoře; označení v menu plynule klouže.'],
