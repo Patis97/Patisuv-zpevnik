@@ -213,7 +213,8 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .snav small{font-size:12px;color:var(--mut);font-weight:700;text-transform:none}
 .snav b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .snav em{font-style:normal;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.snav .pos{align-self:center;font-size:13px;color:var(--mut);text-align:center;white-space:nowrap}
+.snav .pos{align-self:center;font-size:13px;color:var(--mut);text-align:center;white-space:nowrap;line-height:1.4}
+.snav .pos b{font-size:15px;color:var(--ink)}
 @media(max-width:600px){.snav{grid-template-columns:1fr 1fr}.snav .pos{grid-column:1/-1;grid-row:1}}
 .fnav{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;pointer-events:none;z-index:2}
 .fside{pointer-events:auto;max-width:40%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
@@ -222,6 +223,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .fside small{font-size:12px;color:var(--mut);font-weight:700}
 .fside b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fside[hidden]{display:none}
+.fpos{align-self:center;pointer-events:none;font-size:13px;color:var(--mut);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;opacity:.7;white-space:nowrap}
 #focus .fpage{padding-bottom:84px}
 #installBtn{margin-top:auto}#installBtn:not([hidden])+.skinbtn{margin-top:6px}
 .skinbtn{margin-top:auto;display:flex;gap:12px;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--mut);font:700 15px Nunito,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
@@ -732,9 +734,9 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 </div>
 <div class="countdown" id="countdown" hidden aria-live="polite"><span>Posun začne za</span><b id="cdNum">15</b><span>sekund</span></div>
 <div id="focus" hidden role="dialog" aria-label="Režim soustředění">
-  <div class="fnav np"><button id="fPrevS" class="fside"></button><button id="fNextS" class="fside"></button></div>
+  <div class="fnav np"><button id="fPrevS" class="fside"></button><span class="fpos" id="fPos"></span><button id="fNextS" class="fside"></button></div>
   <div class="fbar"><b id="fTitle"></b><span id="fInfo"></span>
-    <div class="fbtn"><button id="fFit" aria-pressed="true">Na obrazovku</button><button id="fDn">A−</button><button id="fUp">A+</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
+    <div class="fbtn"><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
   <div class="fpage" id="fPage"></div>
 </div>
 <script>
@@ -1241,6 +1243,7 @@ async function refreshBook(){
       for(const n of names)if(!b.added[n])b.added[n]=Date.now();
       for(const k of Object.keys(b.added))if(!names.includes(k))delete b.added[k];
       if(b.kind==='folder')await readData(b);
+      if(!b.numFixed){const n=await fixNumbers(b);if(n)msg(`Z ${n} názvů písniček jsem odstranil čísla ze zpěvníku (např. „152. “).`)}
     }catch(e){if(e.perm)locked.push(b)}
   }
   saveBooks();
@@ -1468,6 +1471,7 @@ $('#imp').addEventListener('change',async e=>{
     }catch(err){msg('Soubor '+f.name+' nejde načíst: '+err.message)}
   }
   if(!all.length){if(!$('#msg').textContent.startsWith('Soubor'))msg('V souboru jsem nenašel žádnou písničku.');return}
+  for(const s of all)s.title=stripNum(s.title);
   const sb=srcBook();let n=0,skip=0;const have=new Set(sb.songs||[]);
   try{for(const s of all){const fn=fname(s.title,s.artist);if(curList)addToList(curList,sb.id+'|'+fn);if(have.has(fn)){skip++;continue}await writeSong(sb,fn,serialize(s));have.add(fn);n++;if(n%10===0)msg(`Ukládám… ${n} z ${all.length}`)}}
   catch(err){msg('Import se zastavil: '+err.message)}
@@ -1772,7 +1776,7 @@ $('#bmLink').onclick=e=>{e.preventDefault();$('#lMsg').textContent='Tohle tlač�
 $('#linkBtn').onclick=()=>openLink(/^https?:/.test(APPURL)?'url':'paste');
 function preview(d,src){
   lData=d;$('#lUrl').hidden=$('#lPaste').hidden=$('#lBm').hidden=true;$('#lPrev').hidden=false;
-  $('#lTitle').value=d.title;$('#lArtist').value=d.artist;
+  $('#lTitle').value=stripNum(d.title);$('#lArtist').value=d.artist;
   $('#lBook').innerHTML='<option value="">– jen do Skladeb –</option>'+lists.map(l=>`<option value="${l.id}" ${curList&&l.id===curList.id?'selected':''}>${esc(l.name)}</option>`).join('');
   $('#lPre').innerHTML=render(d.body,0,false).html;
   $('#lMsg').textContent=src?'Načteno z '+src+'. Zkontroluj název a interpreta a ulož.':'Zkontroluj název a interpreta a ulož.';
@@ -1835,6 +1839,27 @@ if(location.hash==='#prijem'&&window.opener){
   let n=0;const ping=setInterval(()=>{try{window.opener.postMessage('kapo-ready','*')}catch(e){}if(got||++n>40)clearInterval(ping)},300);
 }
 
+// ---------- titles without songbook numbers ("152. Co mi za to dáš" → "Co mi za to dáš") ----------
+const NUM_RE=/^\s*\d{1,4}\s*\.\s*(?=\S)/;
+const stripNum=t=>(t||'').replace(NUM_RE,'');
+async function fixNumbers(b){
+  if(b.numFixed)return 0;let n=0;
+  for(const name of (b.songs||[]).slice()){
+    const s0=split(name);if(!NUM_RE.test(s0.title))continue;
+    try{
+      const txt=await readSong(b,name),s=parseBook(txt,name)[0];if(!s)continue;
+      s.title=stripNum(s.title||s0.title);const fn=fname(s.title,s.artist||s0.artist);
+      if(fn===name||(b.songs||[]).includes(fn))continue;
+      await writeSong(b,fn,serialize(s));await delSong(b,name);
+      const ok=b.id+'|'+name,nk=b.id+'|'+fn;if(stats.songs[ok]){stats.songs[nk]={...stats.songs[ok],title:s.title};delete stats.songs[ok]}
+      const all=load('kapo-songs',{});if(all[ok]){all[nk]=all[ok];delete all[ok];store('kapo-songs',all)}
+      renameKey(ok,nk);b.songs=b.songs.map(x=>x===name?fn:x);if(b.added&&b.added[name]){b.added[fn]=b.added[name];delete b.added[name]}
+      if(st.cur===ok)st.cur=nk;n++;
+    }catch(e){}
+  }
+  b.numFixed=true;saveBooks();saveStats();save();return n;
+}
+
 // ---------- previous / next song (in the order of the list you came from) ----------
 function navState(){
   if(!song||!song.file)return null;
@@ -1851,8 +1876,9 @@ function navBtn(k,dir,word,cls){
 function renderSongNav(){
   const n=navState();
   for(const id of['snavTop','snavBot']){const el=$('#'+id);if(!n||editing&&!song.file){el.innerHTML='';continue}
-    el.innerHTML=navBtn(n.prev,-1,n.word,'pv')+`<span class="pos">${n.i+1} / ${n.ord.length}${allMode?' · Skladby':curList?' · '+esc(curList.name):''}</span>`+navBtn(n.next,1,n.word,'nx')}
+    el.innerHTML=navBtn(n.prev,-1,n.word,'pv')+`<span class="pos"><b>${n.i+1} / ${n.ord.length}</b>${allMode?' · Skladby':curList?' · '+esc(curList.name):''}<br>bylo ${n.i} · zbývá ${n.ord.length-n.i-1}</span>`+navBtn(n.next,1,n.word,'nx')}
   const fp=$('#fPrevS'),fn=$('#fNextS');
+  $('#fPos').hidden=!n;if(n)$('#fPos').textContent=`${n.i+1} / ${n.ord.length} · bylo ${n.i} · zbývá ${n.ord.length-n.i-1}`;
   if(!n){fp.hidden=fn.hidden=true;return}
   fp.hidden=!n.prev;fn.hidden=!n.next;
   if(n.prev){const s=navLabel(n.prev);fp.dataset.go=n.prev;fp.innerHTML=`<small>← Předchozí ${n.word}</small><b>${esc(s.title)}</b>`}
@@ -1923,28 +1949,26 @@ function renderFocus(){
   page.innerHTML=html.split(/\n\s*\n/).map(b=>`<div class="st">${b}</div>`).join('');
   $('#fTitle').textContent=song.title||'';
   $('#fInfo').textContent=[song.artist,st.c?'kapo '+st.c:'',st.t?'transpozice '+(st.t>0?'+':'')+st.t:''].filter(Boolean).join(' · ');
-  $('#fFit').setAttribute('aria-pressed',!!st.fFit);$('#fHide').setAttribute('aria-pressed',!!st.hide);
+  $('#fHide').setAttribute('aria-pressed',!!st.hide);
   $('#fCols').textContent='Sloupce: '+(st.fCols||'auto');
-  page.classList.toggle('fit',!!st.fFit);
-  const setCols=n=>{page.style.columnCount=n};
-  if(st.fFit){
-    // try 1..4 columns (or the chosen count) and the largest font that fits without scrolling
-    let bestFs=8,bestCols=1;const colsList=st.fCols?[st.fCols]:[1,2,3,4];
-    for(const n of colsList){
-      if(n>1&&page.clientWidth/n<260)continue;
-      setCols(n);let lo=8,hi=40;
-      while(hi-lo>0.5){const mid=(lo+hi)/2;page.style.fontSize=mid+'px';if(page.scrollHeight<=page.clientHeight+1&&page.scrollWidth<=page.clientWidth+1)lo=mid;else hi=mid}
-      if(lo>bestFs+0.5){bestFs=lo;bestCols=n}
-    }
-    setCols(bestCols);page.style.fontSize=bestFs+'px';
-  }else{setCols(st.fCols||'auto');page.style.columnWidth=st.fCols?'':'34ch';page.style.fontSize=(st.fs||15)+'px'}
+  // whole song on one screen: try 1–4 columns (or the chosen count) and take the largest font
+  // at which nothing scrolls, no verse is split and no line spills into the next column
+  page.classList.add('fit');page.style.columnWidth='';
+  const sts=[...page.querySelectorAll('.st')];
+  const fits=()=>page.scrollHeight<=page.clientHeight+1&&page.scrollWidth<=page.clientWidth+1&&sts.every(s=>s.scrollWidth<=s.clientWidth+1);
+  let bestFs=7,bestCols=1;const colsList=st.fCols?[st.fCols]:[1,2,3,4];
+  for(const n of colsList){
+    if(!st.fCols&&n>1&&page.clientWidth/n<220)continue;
+    page.style.columnCount=n;let lo=6,hi=44;
+    while(hi-lo>0.4){const mid=(lo+hi)/2;page.style.fontSize=mid+'px';if(fits())lo=mid;else hi=mid}
+    if(lo>bestFs+0.3){bestFs=lo;bestCols=n}
+  }
+  page.style.columnCount=bestCols;page.style.fontSize=bestFs+'px';
+  if(!st.fCols)$('#fCols').textContent='Sloupce: auto ('+bestCols+')';
 }
 function openFocus(){$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function closeFocus(){$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
-$('#fFit').onclick=()=>{st.fFit=!st.fFit;save();renderFocus()};
-$('#fUp').onclick=()=>{st.fFit=false;st.fs=Math.min(40,(st.fs||15)+1.5);save();renderFocus()};
-$('#fDn').onclick=()=>{st.fFit=false;st.fs=Math.max(9,(st.fs||15)-1.5);save();renderFocus()};
 $('#fCols').onclick=()=>{st.fCols=((st.fCols||0)+1)%5;save();renderFocus()};
 $('#fHide').onclick=()=>{st.hide=!st.hide;update();renderFocus()};
 let fr=0;addEventListener('resize',()=>{if($('#focus').hidden)return;clearTimeout(fr);fr=setTimeout(renderFocus,120)});
@@ -2077,8 +2101,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.22',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.23',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.23','5. 12. 2026','Počítadlo bylo / zbývá, šipky ← → a mezerník na další písničku, režim soustředění vždy celá písnička na obrazovce, názvy bez čísel ze zpěvníku.'],
  ['1.22','5. 12. 2026','Předchozí / další píseň (ve zpěvníku) a skladba (ve Skladbách) – u písničky i v režimu soustředění, s náhledem názvu.'],
  ['1.21','4. 12. 2026','Skladby jsou hlavní knihovna, zpěvníky jsou tvoje výběry z ní. Smazáním zpěvníku písničky nezmizí; „Nezařazené“ už nejsou.'],
  ['1.20','4. 12. 2026','Záhlaví, menu vlevo (i Vzhled a Verze) a pravý sloupec drží na místě, posouvá se jen prostředek. Zpěvník Nezařazené s písničkami nejde odebrat.'],
@@ -2119,18 +2144,18 @@ setTopH();addEventListener('resize',setTopH);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){const m=$$('.modal').find(x=>!x.hidden);if(m){closeModal(m);return}}
   if(e.key==='Escape'&&!$('#focus').hidden){closeFocus();return}
-  if(!$('#focus').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();const n=navState();if(n)goSong(e.key==='ArrowRight'?n.next:n.prev);return}
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
+  const inSong=st.tab==='books'&&song&&!$('#songView').hidden&&!editing;
+  if((inSong||!$('#focus').hidden)&&(e.key==='ArrowRight'||e.key==='ArrowLeft'||e.key===' ')){
+    e.preventDefault();const n=navState();if(n)goSong(e.key==='ArrowLeft'?n.prev:n.next);return;
+  }
   if(e.key===' '&&e.target.tagName!=='BUTTON'){
     if(st.tab==='metro'){e.preventDefault();$('#metBtn').click()}
-    else if(st.tab==='books'&&song&&!$('#songView').hidden&&$('#focus').hidden){e.preventDefault();play.click()}
     return;
   }
   if(st.tab!=='books'||!song||$('#songView').hidden)return;
   if(e.key==='ArrowUp'){e.preventDefault();$('#tUp').click()}
   if(e.key==='ArrowDown'){e.preventDefault();$('#tDn').click()}
-  if(e.key==='ArrowRight'){e.preventDefault();$('#cUp').click()}
-  if(e.key==='ArrowLeft'){e.preventDefault();$('#cDn').click()}
   if(e.key==='+'||e.key==='='){setSpeed(st.speed+5);settingsChanged()}
   if(e.key==='-'){setSpeed(st.speed-5);settingsChanged()}
   if(e.key==='f'||e.key==='F'){openFocus()}
