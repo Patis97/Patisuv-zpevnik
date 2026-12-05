@@ -205,6 +205,24 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .dgrid figcaption{font-size:12px;color:var(--mut)}
 .msg{font-size:14px;color:var(--mut);min-height:1.4em;margin:10px 0 0}
 #printHead{display:none}
+.snav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin:0 0 14px}
+.snav button{display:grid;gap:1px;text-align:left;min-height:56px;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;color:var(--ink);font:inherit}
+.snav button.nx{text-align:right}
+.snav button:hover:not(:disabled){border-color:var(--red);background:var(--soft)}
+.snav button:disabled{opacity:.4;cursor:default}
+.snav small{font-size:12px;color:var(--mut);font-weight:700;text-transform:none}
+.snav b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snav em{font-style:normal;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.snav .pos{align-self:center;font-size:13px;color:var(--mut);text-align:center;white-space:nowrap}
+@media(max-width:600px){.snav{grid-template-columns:1fr 1fr}.snav .pos{grid-column:1/-1;grid-row:1}}
+.fnav{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;pointer-events:none;z-index:2}
+.fside{pointer-events:auto;max-width:40%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
+.fside:hover{opacity:1}
+.fside.nx{text-align:right;margin-left:auto}
+.fside small{font-size:12px;color:var(--mut);font-weight:700}
+.fside b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fside[hidden]{display:none}
+#focus .fpage{padding-bottom:84px}
 #installBtn{margin-top:auto}#installBtn:not([hidden])+.skinbtn{margin-top:6px}
 .skinbtn{margin-top:auto;display:flex;gap:12px;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;border:1px dashed var(--line);background:none;color:var(--mut);font:700 15px Nunito,sans-serif;cursor:pointer;text-align:left;white-space:nowrap}
 .verbtn{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px;padding:6px 14px;border:0;background:none;color:var(--mut);font:600 13px Nunito,sans-serif;cursor:pointer;border-radius:8px;text-align:left}
@@ -524,6 +542,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <!-- song view -->
     <div id="songView" hidden>
       <button class="back np" id="back">← Zpět na seznam</button>
+      <div class="snav np" id="snavTop"></div>
       <div class="sview">
         <div class="card">
           <div class="shead">
@@ -569,6 +588,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
           </div>
           <div id="printHead"></div>
           <pre id="out"></pre>
+          <div class="snav np" id="snavBot" style="margin-top:16px"></div>
           <div class="np" style="margin-top:18px">
             <div class="row" style="justify-content:space-between"><h3>Akordy v písni</h3><div class="seg inst"><button data-v="g">Kytara</button><button data-v="u">Ukulele</button></div></div>
             <div class="dgrid" id="songDg"></div>
@@ -712,6 +732,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 </div>
 <div class="countdown" id="countdown" hidden aria-live="polite"><span>Posun začne za</span><b id="cdNum">15</b><span>sekund</span></div>
 <div id="focus" hidden role="dialog" aria-label="Režim soustředění">
+  <div class="fnav np"><button id="fPrevS" class="fside"></button><button id="fNextS" class="fside"></button></div>
   <div class="fbar"><b id="fTitle"></b><span id="fInfo"></span>
     <div class="fbtn"><button id="fFit" aria-pressed="true">Na obrazovku</button><button id="fDn">A−</button><button id="fUp">A+</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
   <div class="fpage" id="fPage"></div>
@@ -1231,7 +1252,7 @@ async function refreshBook(){
 }
 let permBook=null;
 $('#permBtn').onclick=async()=>{try{await dirOf(permBook||books[0],true);await refreshBook()}catch(e){msg('Přístup nebyl povolen.')}};
-let artistFilter='';
+let artistFilter='',navOrder=[],navCtx='';
 function renderList(){
   const box=$('#songs'),all=items();
   const q=norm($('#filter').value.trim()),by=st.by||'all';
@@ -1254,6 +1275,7 @@ function renderList(){
     html=Object.entries(g).map(([a,l])=>head(a,l)).join('');
     letters=[...new Set(Object.keys(g).map(a=>(norm(a)[0]||'#').toUpperCase()))];
   }
+  navOrder=f.map(s=>s.bid+'|'+s.n);navCtx=allMode?'':(curList?curList.name:'');
   box.innerHTML=html;
   $('#alpha').innerHTML=letters.length>6?letters.map(L=>`<button data-l="${L}">${L}</button>`).join(''):'';
 }
@@ -1516,7 +1538,7 @@ function update(){
   $('#sArtist').textContent=(editing?$('#eArtist').value:song.artist)||'';
   $('#tVal').textContent=(st.t>0?'+':'')+st.t;$('#cVal').textContent=st.c;
   $('#kOrig').textContent=keyName(k,0);$('#kSound').textContent=keyName(k,shift?st.t:st.t+st.c);$('#kShape').textContent=keyName(k,shapeSh);
-  $('#hide').setAttribute('aria-pressed',!!st.hide);renderSongLists();
+  $('#hide').setAttribute('aria-pressed',!!st.hide);renderSongLists();renderSongNav();
   segSet('#nota',st.nota);segSet('#acc',st.acc);segSet('#cmode',st.capoMode);segSet('.inst',st.inst);
   $('#suggBox').hidden=!shift;
   $('#cmodeNote').textContent=shift?'Akordy se přepočítají tak, aby písnička s kapodastrem zněla pořád stejně. Níž vidíš, kam kapodastr dát.':(st.c?`Hraješ stejné akordy, kapodastr na ${st.c}. pražci písničku zvýší.`:'Kapodastr jen zvýší písničku, akordy v textu zůstanou stejné.');
@@ -1813,6 +1835,33 @@ if(location.hash==='#prijem'&&window.opener){
   let n=0;const ping=setInterval(()=>{try{window.opener.postMessage('kapo-ready','*')}catch(e){}if(got||++n>40)clearInterval(ping)},300);
 }
 
+// ---------- previous / next song (in the order of the list you came from) ----------
+function navState(){
+  if(!song||!song.file)return null;
+  const k=songKey();let ord=navOrder;
+  if(!ord.includes(k)){ord=items().sort((a,b)=>(!a.artist-!b.artist)||(a.artist||'').localeCompare(b.artist||'','cs')||a.title.localeCompare(b.title,'cs')).map(s=>s.bid+'|'+s.n);if(!ord.includes(k))return null}
+  const i=ord.indexOf(k);return{ord,i,prev:ord[i-1],next:ord[i+1],word:allMode?'skladba':'píseň'};
+}
+const navLabel=k=>{const s=split(k.slice(k.indexOf('|')+1));return s};
+function navBtn(k,dir,word,cls){
+  const lbl=dir<0?'← Předchozí '+word:'Další '+word+' →';
+  if(!k)return`<button class="${cls}" disabled><small>${lbl}</small><b>${dir<0?'Začátek seznamu':'Konec seznamu'}</b></button>`;
+  const s=navLabel(k);return`<button class="${cls}" data-go="${esc(k)}"><small>${lbl}</small><b>${esc(s.title)}</b><em>${esc(s.artist||'')}</em></button>`;
+}
+function renderSongNav(){
+  const n=navState();
+  for(const id of['snavTop','snavBot']){const el=$('#'+id);if(!n||editing&&!song.file){el.innerHTML='';continue}
+    el.innerHTML=navBtn(n.prev,-1,n.word,'pv')+`<span class="pos">${n.i+1} / ${n.ord.length}${allMode?' · Skladby':curList?' · '+esc(curList.name):''}</span>`+navBtn(n.next,1,n.word,'nx')}
+  const fp=$('#fPrevS'),fn=$('#fNextS');
+  if(!n){fp.hidden=fn.hidden=true;return}
+  fp.hidden=!n.prev;fn.hidden=!n.next;
+  if(n.prev){const s=navLabel(n.prev);fp.dataset.go=n.prev;fp.innerHTML=`<small>← Předchozí ${n.word}</small><b>${esc(s.title)}</b>`}
+  if(n.next){const s=navLabel(n.next);fn.dataset.go=n.next;fn.className='fside nx';fn.innerHTML=`<small>Další ${n.word} →</small><b>${esc(s.title)}</b>`}
+}
+function goSong(k){if(!k)return;const i=k.indexOf('|');stopScroll();openSong(k.slice(0,i),k.slice(i+1))}
+for(const id of['snavTop','snavBot'])$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)goSong(b.dataset.go)});
+$('#fPrevS').onclick=()=>goSong($('#fPrevS').dataset.go);$('#fNextS').onclick=()=>goSong($('#fNextS').dataset.go);
+
 // ---------- auto scroll: by song length (default) or by speed, optional start delay ----------
 const out=$('#out'),play=$('#play'),speed=$('#speed');
 let running=false,tapPaused=false,raf=0,lastT=0,pos=0,begin=0,startAt=0,endAt=0,durFrac=1;
@@ -2028,8 +2077,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.21',APP_DATE='4. 12. 2026';
+const APP_VERSION='1.22',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.22','5. 12. 2026','Předchozí / další píseň (ve zpěvníku) a skladba (ve Skladbách) – u písničky i v režimu soustředění, s náhledem názvu.'],
  ['1.21','4. 12. 2026','Skladby jsou hlavní knihovna, zpěvníky jsou tvoje výběry z ní. Smazáním zpěvníku písničky nezmizí; „Nezařazené“ už nejsou.'],
  ['1.20','4. 12. 2026','Záhlaví, menu vlevo (i Vzhled a Verze) a pravý sloupec drží na místě, posouvá se jen prostředek. Zpěvník Nezařazené s písničkami nejde odebrat.'],
  ['1.19','4. 12. 2026','Auto posun posouvá jen text písničky, stránka (hlavní posuvník vpravo) stojí.'],
@@ -2069,6 +2119,7 @@ setTopH();addEventListener('resize',setTopH);
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){const m=$$('.modal').find(x=>!x.hidden);if(m){closeModal(m);return}}
   if(e.key==='Escape'&&!$('#focus').hidden){closeFocus();return}
+  if(!$('#focus').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){e.preventDefault();const n=navState();if(n)goSong(e.key==='ArrowRight'?n.next:n.prev);return}
   if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   if(e.key===' '&&e.target.tagName!=='BUTTON'){
     if(st.tab==='metro'){e.preventDefault();$('#metBtn').click()}
