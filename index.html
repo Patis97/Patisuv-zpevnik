@@ -340,7 +340,11 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .skin strong{font-size:16px}.skin small{color:var(--mut);font-size:13px;line-height:1.35}
 .copylist{display:grid;gap:8px}
 .emode{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.palette{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);display:grid;gap:8px;position:sticky;top:8px;z-index:3}
+.palette{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);display:grid;gap:8px;position:sticky;top:calc(var(--toph) + 8px);z-index:3}
+#songView:has(#editBox:not([hidden])) :is(#out,#printHead,#snavBot,#dgBox){display:none}
+.ibtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:italic 700 17px Georgia,serif;cursor:pointer;display:inline-grid;place-items:center;padding:0;flex:none}
+.ibtn:hover{border-color:var(--red);color:var(--red)}
+.help h3{margin:16px 0 6px}.help ul{margin:0;padding-left:20px;display:grid;gap:4px}.help kbd{font:600 12px 'JetBrains Mono',monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;background:var(--bg)}
 .prow{display:flex;gap:8px;align-items:flex-start}
 .plbl{width:52px;flex:none;font-size:13px;color:var(--mut);padding-top:8px}
 .pbtns{display:flex;flex-wrap:wrap;gap:4px}
@@ -646,7 +650,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
               <button class="tb" id="editBtn">Upravit</button>
               <button class="tb del" id="delBtn" title="Smazat písničku">Smazat</button>
               <button class="tb" id="print">Tisk</button>
-              <button class="tb" id="copy">Kopírovat</button>
+              <button class="ibtn" data-help title="Jak to funguje" aria-label="Nápověda – jak to funguje">i</button>
             </div>
           </div>
           <div class="auto np">
@@ -660,18 +664,17 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
                 <input type="range" id="speed" min="1" max="100" value="40">
                 <div class="spdl"><span>Pomalu</span><span>Rychle</span></div>
               </div>
-              <p class="note" style="margin:4px 0 0">Klik do textu posun pozastaví a znovu spustí. Během hraní jde text i ručně posunout kolečkem – posun pokračuje odtud.</p>
             </div>
           </div>
           <div class="edit np" id="editBox" hidden>
             <div class="row"><input class="in" id="eTitle" placeholder="Název písničky" aria-label="Název"><input class="in" id="eArtist" placeholder="Interpret" aria-label="Interpret"></div>
             <div class="emode"><div class="seg" id="eMode"><button data-v="click">Akordy klikáním</button><button data-v="text">Text</button></div>
-              <button class="sec" id="eInline">Převést [akordy] nad řádky</button></div>
+              <div class="row" style="gap:8px"><button class="sec" id="eInline">Převést [akordy] nad řádky</button><button class="ibtn" data-help="edit" title="Jak upravovat" aria-label="Nápověda k úpravám">i</button></div></div>
             <div class="palette" id="palette">
               <div class="prow"><span class="plbl">Tón</span><div class="pbtns" id="pRoot"></div></div>
               <div class="prow"><span class="plbl">Druh</span><div class="pbtns" id="pQual"></div></div>
               <div class="prow"><span class="plbl">V písni</span><div class="pbtns" id="pUsed"></div></div>
-              <div class="pcur">Vybraný akord: <b id="pSel">C</b> <button class="tb" id="pErase" aria-pressed="false">Guma</button>
+              <div class="pcur">Vybraný akord: <b id="pSel">C</b>
                 <span class="mut" id="pHint">Klikni na písmeno v textu – akord se dá nad něj. Klik na akord ho smaže.</span></div>
             </div>
             <div class="cedit" id="cEdit" aria-label="Text písně – klikni kam dát akord"></div>
@@ -681,7 +684,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
           <div id="printHead"></div>
           <pre id="out"></pre>
           <div class="snav np" id="snavBot" style="margin-top:16px"></div>
-          <div class="np" style="margin-top:18px">
+          <div class="np" id="dgBox" style="margin-top:18px">
             <h3>Akordy v písni</h3>
             <div class="dgrid" id="songDg"></div>
           </div>
@@ -811,6 +814,36 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div id="cfgSlot"></div>
   </div>
 </div>
+<div class="modal" id="helpModal" hidden role="dialog" aria-modal="true" aria-labelledby="helpH">
+  <div class="mbox help">
+    <div class="mhead"><h2 id="helpH">Jak to funguje</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <h3>Auto posun</h3>
+    <ul><li><b>▶ Auto posun</b> spustí posouvání textu. Rychlost a „Začít za“ si každá písnička pamatuje.</li>
+    <li>Klik do textu posun <b>pozastaví</b>, další klik ho zase spustí.</li>
+    <li>Během hraní můžeš text posunout i kolečkem myši – posun pak pokračuje odtud.</li></ul>
+    <h3>Kapodastr a tónina</h3>
+    <ul><li><b>Transpozice</b> posune celou píseň o půltóny. <b>Kapodastr</b> nasadíš tlačítky nebo klikem na pražec.</li>
+    <li>„Akordy zůstanou“ – hraješ pořád stejné hmaty. „Přepočítat akordy“ – píseň zní stejně a akordy se přepočítají pro kapodastr.</li>
+    <li>Nastavení (transpozice, kapodastr, posun, písmo, sloupce) si každá písnička pamatuje.</li></ul>
+    <h3>Klávesnice</h3>
+    <ul><li><kbd>←</kbd> <kbd>→</kbd> předchozí / další písnička, <kbd>mezerník</kbd> další písnička</li>
+    <li><kbd>↑</kbd> <kbd>↓</kbd> transpozice o půltón</li><li><kbd>Esc</kbd> zavře okno nebo režim soustředění</li></ul>
+    <h3>Režim soustředění</h3>
+    <ul><li>Jen text přes celou obrazovku, rozdělený do sloupců tak, aby byla vidět celá píseň bez posouvání.</li></ul>
+    <h3 id="helpEdit">Úpravy písničky</h3>
+    <ul><li><b>Akordy klikáním:</b> nahoře vyber <b>tón</b> (C, D, …) a <b>druh</b> (dur, mi, 7, …), pak klikni na písmeno v textu – akord se dá nad něj.</li>
+    <li>Klik na akord, který už v textu je, ho <b>smaže</b>. „V písni“ nabízí akordy, které už v písničce máš.</li>
+    <li><b>Text:</b> píšeš přímo – akordy nad řádky, nebo v [hranatých] závorkách v textu. „Převést [akordy] nad řádky“ je přesune nad text.</li>
+    <li>Nezapomeň na <b>Uložit</b> – při odchodu bez uložení se aplikace zeptá.</li></ul>
+  </div>
+</div>
+<div class="modal" id="unsavedModal" hidden role="dialog" aria-modal="true" aria-labelledby="unsH">
+  <div class="mbox" style="width:min(460px,100%)">
+    <div class="mhead"><h2 id="unsH">Neuložené změny</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <p>Písničku jsi upravil, ale změny nejsou uložené. Co s nimi?</p>
+    <div class="row"><button class="pri" id="unsSave">Uložit</button><button class="sec danger" id="unsDrop">Zahodit změny</button><button class="sec" data-close>Pokračovat v úpravách</button></div>
+  </div>
+</div>
 <div class="modal" id="trashModal" hidden role="dialog" aria-modal="true" aria-labelledby="trashH">
   <div class="mbox">
     <div class="mhead"><h2 id="trashH">Koš – obnovit smazané</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
@@ -899,6 +932,7 @@ function applySkin(){document.documentElement.dataset.skin=st.skin;const s=SKINS
 applySkin();
 document.querySelector('#skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(b){st.skin=b.dataset.s;save();applySkin()}});
 $('#sideTgl').onclick=()=>{const off=document.body.classList.toggle('sideOff');$('#sideTgl').setAttribute('aria-expanded',!off);$('#sideTgl').setAttribute('aria-label',off?'Ukázat levý panel':'Skrýt levý panel')};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-help]');if(!b)return;openModal('helpModal');const m=$('#helpModal .mbox');m.scrollTop=b.dataset.help==='edit'?$('#helpEdit').offsetTop-70:0});
 function openModal(id){const m=document.getElementById(id);m.hidden=false;const x=m.querySelector('[data-close]');x&&x.focus()}
 function closeModal(m){m.hidden=true}
 document.addEventListener('click',e=>{const m=e.target.closest('.modal');if(!m)return;if(e.target===m||e.target.closest('[data-close]'))closeModal(m)});
@@ -1165,7 +1199,7 @@ function navMark(){const cur=st.tab==='books'?(allMode?'songs':'books'):st.tab;f
 function navInd(){const nav=$('#nav');let i=nav.querySelector('.navInd');if(!i){i=document.createElement('div');i.className='navInd';nav.prepend(i)}const b=nav.querySelector('button[aria-current=true]');if(!b||!b.offsetHeight){i.style.opacity=0;return}i.style.opacity=1;
   if(matchMedia('(max-width:760px)').matches){i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';i.style.top=(b.offsetTop+b.offsetHeight-3)+'px'}else{i.style.left=(b.offsetLeft)+'px';i.style.width='4px';i.style.top=b.offsetTop+'px';i.style.height=b.offsetHeight+'px'}}
 addEventListener('resize',()=>navInd());
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;if(dirty()){e.stopImmediatePropagation();guard(()=>b.click());return}
   if(b.dataset.t==='songs'){if(st.tab!=='books')setTab('books');activateAll();return}
   if(b.dataset.t==='books'){if(st.tab!=='books')setTab('books');if(allMode||!$('#songView').hidden){if(lists.length)activate(st.list||lists[0].id);else{activateAll();openNewBook()}}return}
   setTab(b.dataset.t)});
@@ -1724,10 +1758,16 @@ $('#fsUp').onclick=()=>{st.fs=Math.min(32,(st.fs||15)+1.5);update()};
 $('#fsDn').onclick=()=>{st.fs=Math.max(10,(st.fs||15)-1.5);update()};
 $('#hide').onclick=()=>{st.hide=!st.hide;update()};
 $('#print').onclick=()=>{try{window.print()}catch(e){}};
-$('#copy').onclick=async()=>{const b=$('#copy');try{await navigator.clipboard.writeText(lastPlain);b.textContent='Zkopírováno ✓'}catch(err){const r=document.createRange();r.selectNodeContents($('#out'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Označeno – Ctrl+C'}setTimeout(()=>b.textContent='Kopírovat',1800)};
-$('#back').onclick=()=>{stopScroll();if(editing&&!song.file){song=null}$('#songView').hidden=true;$('#listView').hidden=false;renderList();renderQuick()};
+$('#back').onclick=()=>guard(()=>{stopScroll();if(editing&&!song.file){song=null}$('#songView').hidden=true;$('#listView').hidden=false;renderList();renderQuick()});
 // editing
-function startEdit(){editing=true;$('#editBox').hidden=false;$('#editBtn').setAttribute('aria-pressed','true');$('#eTitle').value=song.title||'';$('#eArtist').value=song.artist||'';$('#eBody').value=song.body||'';$('#eDel').hidden=!song.file;delete $('#eDel').dataset.ok;$('#eDel').textContent='Smazat písničku';delete $('#eSave').dataset.ok;update();
+let eSnap='';const eNow=()=>[$('#eTitle').value,$('#eArtist').value,$('#eBody').value].join('\u0001');
+const dirty=()=>editing&&eNow()!==eSnap;
+let pendingGo=null;
+function guard(go){if(!dirty()){go();return}pendingGo=go;openModal('unsavedModal')}
+$('#unsSave').onclick=async()=>{$('#unsavedModal').hidden=true;if(await doSave()){const g=pendingGo;pendingGo=null;g&&g()}};
+$('#unsDrop').onclick=()=>{$('#unsavedModal').hidden=true;const g=pendingGo;pendingGo=null;if(song&&song.file)endEdit();else editing=false;g&&g()};
+addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
+function startEdit(){editing=true;$('#editBox').hidden=false;$('#editBtn').setAttribute('aria-pressed','true');$('#eTitle').value=song.title||'';$('#eArtist').value=song.artist||'';$('#eBody').value=song.body||'';$('#eDel').hidden=!song.file;delete $('#eDel').dataset.ok;$('#eDel').textContent='Smazat písničku';delete $('#eSave').dataset.ok;update();eSnap=eNow();
   if(!song.body)eMode='text';setEMode(eMode);if(eMode==='text')$('#eBody').focus()}
 function endEdit(){editing=false;$('#editBox').hidden=true;$('#editBtn').setAttribute('aria-pressed','false');update()}
 $('#editBtn').onclick=()=>editing?endEdit():startEdit();
@@ -1737,11 +1777,11 @@ $('#newSong').onclick=()=>{
   showSong({title:'',artist:'',body:'',t:0,c:0,bid:srcBook().id,file:null});
   $('#listView').hidden=true;$('#songView').hidden=false;startEdit();$('#eTitle').focus();
 };
-$('#eSave').onclick=async()=>{
+async function doSave(){
   const b=bookById(song.bid)||srcBook(),title=$('#eTitle').value.trim(),artist=$('#eArtist').value.trim();
-  if(!title){smsg('Doplň název písničky.');$('#eTitle').focus();return}
+  if(!title){smsg('Doplň název písničky.');$('#eTitle').focus();return false}
   const fn=fname(title,artist);
-  if(fn!==song.file&&(b.songs||[]).includes(fn)&&$('#eSave').dataset.ok!==fn){$('#eSave').dataset.ok=fn;smsg('Písnička s tímhle názvem už ve Skladbách je – klikni na Uložit znovu a přepíše se.');return}
+  if(fn!==song.file&&(b.songs||[]).includes(fn)&&$('#eSave').dataset.ok!==fn){$('#eSave').dataset.ok=fn;smsg('Písnička s tímhle názvem už ve Skladbách je – klikni na Uložit znovu a přepíše se.');return false}
   const s={title,artist,body:$('#eBody').value,t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay,cols:st.fCols||0,hide:!!st.hide};
   try{
     await writeSong(b,fn,serialize(s));
@@ -1749,9 +1789,10 @@ $('#eSave').onclick=async()=>{
       const ok=song.bid+'|'+song.file,nk=song.bid+'|'+fn;if(stats.songs[ok]){stats.songs[nk]=stats.songs[ok];delete stats.songs[ok];saveStats()}renameKey(ok,nk)}
     if(!song.file&&curList)addToList(curList,b.id+'|'+fn);
     song.bid=b.id;Object.assign(song,s,{file:fn});st.cur=song.bid+'|'+fn;save();
-    await refreshBook();endEdit();smsg('Uloženo.');
-  }catch(e){smsg('Uložení selhalo: '+e.message)}
-};
+    await refreshBook();endEdit();smsg('Uloženo.');return true;
+  }catch(e){smsg('Uložení selhalo: '+e.message);return false}
+}
+$('#eSave').onclick=()=>doSave();
 async function deleteSong(b,short){
   if(!song||!song.file)return;
   if(!b.dataset.ok){b.dataset.ok=1;b.classList.add('ok');b.textContent=short?'Opravdu smazat? Klikni znovu':'Smaže se ze Skladeb i ze všech zpěvníků'+(bookById(song.bid).kind==='folder'?' (i soubor ve složce)':'')+' – klikni znovu (půjde do koše)';
@@ -1791,14 +1832,13 @@ function renderPalette(){
   $('#pQual').innerHTML=PQ.map(([v,l])=>`<button data-q="${v}" aria-pressed="${!pErase&&v===pQual}">${l||'dur'}</button>`).join('');
   const used=[...new Set(chordsOf($('#eBody').value).map(p=>fmt(p,0,false)))];
   $('#pUsed').innerHTML=used.length?used.map(c=>`<button data-c="${esc(c)}">${esc(c)}</button>`).join(''):'<span class="mut" style="font-size:13px;padding-top:8px">zatím žádné</span>';
-  $('#pSel').textContent=pErase?'—':pName();$('#pErase').setAttribute('aria-pressed',pErase);
+  $('#pSel').textContent=pErase?'—':pName();
 }
 let pCustom=null;
 const curChord=()=>pCustom||pName();
 $('#pRoot').onclick=e=>{const b=e.target.closest('button');if(!b)return;pRoot=+b.dataset.r;pErase=false;pCustom=null;renderPalette()};
 $('#pQual').onclick=e=>{const b=e.target.closest('button');if(!b)return;pQual=b.dataset.q;pErase=false;pCustom=null;renderPalette()};
 $('#pUsed').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=parse(b.dataset.c);pErase=false;pCustom=b.dataset.c;if(p){pRoot=p.r}renderPalette();$('#pSel').textContent=pCustom};
-$('#pErase').onclick=()=>{pErase=!pErase;renderPalette()};
 function setEMode(m){
   eMode=m;st.eMode=m;save();segSet('#eMode',m);
   $('#eBody').hidden=m==='click';$('#cEdit').hidden=m!=='click';
@@ -2047,7 +2087,7 @@ function renderSongNav(){
   if(n.prev){const s=navLabel(n.prev);fp.dataset.go=n.prev;fp.innerHTML=`<small>← Předchozí ${n.word}</small><b>${esc(s.title)}</b>`}
   if(n.next){const s=navLabel(n.next);fn.dataset.go=n.next;fn.className='fside nx';fn.innerHTML=`<small>Další ${n.word} →</small><b>${esc(s.title)}</b>`}
 }
-function goSong(k){if(!k)return;const i=k.indexOf('|');stopScroll();openSong(k.slice(0,i),k.slice(i+1))}
+function goSong(k){if(!k)return;if(dirty()){guard(()=>goSong(k));return}const i=k.indexOf('|');stopScroll();openSong(k.slice(0,i),k.slice(i+1))}
 for(const id of['snavTop','snavBot'])$('#'+id).addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b)goSong(b.dataset.go)});
 $('#fPrevS').onclick=()=>goSong($('#fPrevS').dataset.go);$('#fNextS').onclick=()=>goSong($('#fNextS').dataset.go);
 
@@ -2318,8 +2358,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.32',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.33',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat.'],
  ['1.32','5. 12. 2026','Skladby: písmeno abecedy už neschová první písničku; filtr interpreta jde zrušit štítkem ✕ nebo klikem na nadpis; Úložiště a Nastavení v okně; levý panel jde plynule skrýt tlačítkem vlevo nahoře; označení v menu plynule klouže.'],
  ['1.31','5. 12. 2026','Skladby: bez lišty se zpěvníky, hledání vždy v interpretech i názvech, Koš hned vedle Úložiště.'],
  ['1.30','5. 12. 2026','Plynulé přechody (datum v záhlaví, stránky, okna); Vzhled hned nad Daty a zálohou; ukulele odstraněno – jen kytara.'],
