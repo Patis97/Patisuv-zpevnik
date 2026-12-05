@@ -34,7 +34,11 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-vi
 .brand svg{width:30px;height:30px}
 .now{font-size:14px;color:var(--mut);display:flex;gap:6px 14px;flex-wrap:wrap}
 .now b{color:var(--ink);font-variant-numeric:tabular-nums}
-body[data-tab=home] .now{display:none}
+body[data-tab=home]:not(.heroOff) .now{display:none}
+.now{align-items:center}
+.calbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.calbtn svg{width:20px;height:20px}
+.calbtn:hover{border-color:var(--red);color:var(--red)}
 :root{--toph:58px}
 .app{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:calc(100vh - var(--toph));align-items:start}
 .side{background:var(--card);padding:14px 10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);position:sticky;top:var(--toph);height:calc(100vh - var(--toph));overflow-y:auto}
@@ -84,7 +88,47 @@ button.tile:hover{transform:translateY(-2px)}
 button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 @media(prefers-reduced-motion:reduce){button.tile,button.tile::after{transition:none}}
 .tile.acc b{color:var(--red)}
-.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px}
+.hgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;align-items:start}
+.hcol{display:grid;gap:16px}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.chead h2{margin:0!important}
+.linkbtn{border:0;background:none;color:var(--mut);font:600 13px Nunito,sans-serif;cursor:pointer;text-decoration:underline}
+.wcard .wnow svg{width:52px;height:52px}
+.wcard .wt{font-size:40px!important}
+.wcard .wdays{margin-top:10px;gap:6px}
+.wcard .wdays div{padding:4px;font-size:12px}
+.wcard .wdays svg{width:26px;height:26px}
+.wcard .wdays b{font-size:13px}
+.mcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center;font-size:13px;margin-bottom:10px}
+.mcal span{color:var(--mut);font-size:11px;font-weight:700;padding:2px 0}
+.mcal button{position:relative;height:30px;border:0;border-radius:8px;background:none;color:var(--ink);font:600 13px Nunito,sans-serif;cursor:pointer}
+.mcal button:hover{background:var(--soft)}
+.mcal button.o{color:var(--mut);opacity:.45}
+.mcal button.t{background:var(--red);color:#fff}
+.mcal button.h{color:var(--red)}.mcal button.t.h{color:#fff}
+.mcal button.n::after,.bcal button.n::after{content:"";position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:currentColor}
+.mcal button.n:not(.t)::after{background:var(--red)}
+.notes{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+.notes li{display:flex;gap:10px;align-items:baseline;font-size:14px;padding:6px 10px;border-radius:10px;background:var(--soft);cursor:pointer}
+.notes li b{white-space:nowrap;color:var(--red);font-size:13px}
+.calbox{width:min(860px,100%)}
+.bcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.bcal>span{text-align:center;color:var(--mut);font-size:12px;font-weight:700;padding:4px 0}
+.bcal button{position:relative;min-height:74px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.bcal button b{font:800 15px Nunito,sans-serif}
+.bcal button small{font-size:11px;color:var(--mut);line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.bcal button i{font-style:normal;font-size:11px;line-height:1.2;color:var(--ink);background:var(--soft);border-radius:4px;padding:0 4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bcal button.o{opacity:.4}
+.bcal button.t{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.bcal button.s{background:var(--soft);border-color:var(--red)}
+.bcal button.h small{color:var(--red);font-weight:700}
+.bcal button.n::after{display:none}
+.dayp{border-top:1px solid var(--line);padding-top:12px}
+.dayp h3{margin:0 0 4px}
+.dayp ul{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.dayp li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--soft)}
+.dayp li button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px}
+@media(max-width:600px){.bcal button{min-height:48px;padding:3px}.bcal button small,.bcal button i{display:none}.bcal button.n::after{display:block;background:var(--red)}}
 .hgrid h2{font-size:18px;margin-bottom:10px}
 .toplist{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .toplist button{width:100%;display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:0;background:none;padding:8px 6px;border-radius:10px;cursor:pointer}
@@ -451,7 +495,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c6 0 11 3 11 8 0 7-6 15-11 18C11 26 5 18 5 11c0-5 5-8 11-8z" fill="#e0661b"/><path d="M16 3c6 0 11 3 11 8 0 2-.5 4-1.4 6C23 11 19 8 12 7.5 13 5 14.4 3.2 16 3z" fill="#fff" opacity=".22"/></svg>
     Patisův zpěvník
   </button>
-  <div class="now"><span id="topDate"></span><b id="topClock"></b><span id="topNd"></span></div>
+  <div class="now"><span id="topDate"></span><b id="topClock"></b><span id="topNd"></span><button class="calbtn" id="topCal" title="Kalendář a poznámky" aria-label="Kalendář"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg></button></div>
 </header>
 <div class="app">
   <nav class="side" id="nav" aria-label="Hlavní menu">
@@ -463,6 +507,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <button data-t="metro" id="navMetro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6l3 18H6z"/><path d="M12 16l5-9"/></svg>Metronom</button>
     <button class="skinbtn" id="installBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>Nainstalovat</button>
     <button class="skinbtn" id="skinBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 100 18c1.2 0 2-.8 2-1.8 0-.5-.2-.9-.5-1.2-.3-.3-.5-.7-.5-1.2 0-1 .8-1.8 1.8-1.8H17a4 4 0 004-4c0-4.4-4-8-9-8z"/><circle cx="7.5" cy="11" r="1.3" fill="currentColor"/><circle cx="10.5" cy="7" r="1.3" fill="currentColor"/><circle cx="15" cy="7.5" r="1.3" fill="currentColor"/></svg>Vzhled<span class="num" id="skinName"></span></button>
+    <button class="skinbtn" id="dataBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></svg>Data a záloha</button>
     <button class="verbtn" id="verBtn" title="Co je nového"><span>Verze <b id="verNum"></b></span><small id="verDate"></small></button>
   </nav>
   <main>
@@ -487,13 +532,14 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="hgrid">
       <div class="card"><h2>Nejhranější</h2><ol class="toplist" id="topList"></ol></div>
       <div class="card"><h2>Písnička dne</h2><div id="daily"></div><h2>Naposledy hrané</h2><ol class="toplist" id="recent"></ol></div>
-      <div class="card"><h2>Počasí <small class="mut" id="wCity"></small></h2><div id="wBody"></div>
-        <form class="wform" id="wForm"><input class="in" id="wInput" placeholder="Město, např. Brno" aria-label="Město"><button class="sec">Změnit</button><button class="sec" type="button" id="wGeo">Moje poloha</button></form></div>
-      <div class="card"><h2>Kalendář</h2><ul class="cal" id="cal"></ul></div>
-      <div class="card"><h2>Kde jsou data</h2>
-        <ul class="cal" style="font-size:14px"><li><span>Písničky ve zpěvníku se složkou</span><b>.txt soubory ve složce</b></li><li><span>Statistiky, nastavení písniček</span><b>v prohlížeči + zpevnik-data.json ve složce</b></li><li><span>Zpěvníky „jen v prohlížeči“</span><b>v prohlížeči</b></li></ul>
-        <div class="row" style="margin-top:12px"><button class="pri" id="bkup">Stáhnout zálohu (JSON)</button><label class="sec">Obnovit ze zálohy<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
-        <p class="note" id="dataMsg">Záloha obsahuje vše: zpěvníky, písničky z prohlížeče, statistiky i nastavení. Hodí se při přechodu na jiný počítač.</p></div>
+      <div class="hcol">
+        <div class="card wcard"><div class="chead"><h2>Počasí <small class="mut" id="wCity"></small></h2><button class="linkbtn" id="wChange">Změnit</button></div><div id="wBody"></div>
+          <form class="wform" id="wForm" hidden><input class="in" id="wInput" placeholder="Město, např. Brno" aria-label="Město"><button class="sec">Uložit</button><button class="sec" type="button" id="wGeo">Moje poloha</button></form></div>
+        <div class="card"><div class="chead"><h2>Kalendář</h2><button class="calbtn" id="calOpen" title="Celý měsíc a poznámky" aria-label="Otevřít kalendář"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg></button></div>
+          <div class="mcal" id="miniCal"></div>
+          <ul class="notes" id="upNotes"></ul>
+          <ul class="cal" id="cal"></ul></div>
+      </div>
     </div>
   </section>
 
@@ -718,6 +764,22 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="mhead"><h2 id="verH">Co je nového</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
     <p class="note" style="margin:0 0 12px" id="verWhere"></p>
     <ol class="vlist" id="verList"></ol>
+  </div>
+</div>
+<div class="modal" id="dataModal" hidden role="dialog" aria-modal="true" aria-labelledby="dataH">
+  <div class="mbox">
+    <div class="mhead"><h2 id="dataH">Kde jsou data</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <ul class="cal" style="font-size:14px"><li><span>Písničky ve Skladbách se složkou</span><b>.txt soubory ve složce</b></li><li><span>Statistiky, nastavení písniček</span><b>v prohlížeči + zpevnik-data.json ve složce</b></li><li><span>Písničky „v tomto prohlížeči“, zpěvníky, poznámky v kalendáři</span><b>v prohlížeči</b></li></ul>
+    <div class="row" style="margin-top:14px"><button class="pri" id="bkup">Stáhnout zálohu (JSON)</button><label class="sec">Obnovit ze zálohy<input type="file" id="restore" accept=".json,application/json" hidden></label></div>
+    <p class="note" id="dataMsg">Záloha obsahuje vše: písničky z prohlížeče, zpěvníky, statistiky, nastavení i poznámky v kalendáři. Hodí se při přechodu na jiný počítač.</p>
+  </div>
+</div>
+<div class="modal" id="calModal" hidden role="dialog" aria-modal="true" aria-labelledby="calH">
+  <div class="mbox calbox">
+    <div class="mhead"><div class="row" style="gap:6px"><button class="tb" id="calPrev" aria-label="Předchozí měsíc">‹</button><h2 id="calH"></h2><button class="tb" id="calNext" aria-label="Další měsíc">›</button><button class="tb" id="calToday">Dnes</button></div><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <div class="bcal" id="bigCal"></div>
+    <p class="note" style="margin:6px 0 10px">Klik vybere den, dvojklik rovnou přidá poznámku.</p>
+    <div class="dayp" id="dayPanel"></div>
   </div>
 </div>
 <div class="modal" id="trashModal" hidden role="dialog" aria-modal="true" aria-labelledby="trashH">
@@ -1123,6 +1185,46 @@ function tickClock(){
     const day=dateLong(d);if($('#heroDate').textContent!==day){$('#heroDate').textContent=day;renderCal()}
   }
 }
+// ---------- calendar with notes ----------
+let notes=load('kapo-notes',{});const saveNotes=()=>store('kapo-notes',notes);
+const dkey=d=>d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate());
+const MONN=['leden','únor','březen','duben','květen','červen','červenec','srpen','září','říjen','listopad','prosinec'];
+const sameDay=(a,b)=>dkey(a)===dkey(b);
+function monthDays(y,m){const first=new Date(y,m,1),start=new Date(y,m,1-((first.getDay()+6)%7));return[...Array(42)].map((_,i)=>new Date(start.getFullYear(),start.getMonth(),start.getDate()+i))}
+function renderMiniCal(){
+  const d=new Date(),y=d.getFullYear(),m=d.getMonth();
+  $('#miniCal').innerHTML=['Po','Út','St','Čt','Pá','So','Ne'].map(x=>`<span>${x}</span>`).join('')+monthDays(y,m).map(x=>{const k=dkey(x);return`<button data-d="${k}" class="${x.getMonth()!==m?'o':''}${sameDay(x,d)?' t':''}${ndOf(x).startsWith('!')?' h':''}${(notes[k]||[]).length?' n':''}" title="${esc(x.getDate()+'. '+(x.getMonth()+1)+'. – '+ndText(x)+((notes[k]||[]).length?' · '+notes[k].map(n=>n.text).join(', '):''))}">${x.getDate()}</button>`}).join('');
+  const today=dkey(d),up=Object.keys(notes).filter(k=>k>=today&&notes[k].length).sort().slice(0,4);
+  $('#upNotes').innerHTML=up.map(k=>{const[yy,mm,dd]=k.split('-').map(Number);return`<li data-d="${k}"><b>${dd}. ${mm}.</b><span>${esc(notes[k].map(n=>n.text).join(' · '))}</span></li>`}).join('');
+}
+let calM=null,calSel=null;
+function openCal(k){const d=k?new Date(k+'T12:00'):new Date();calM=new Date(d.getFullYear(),d.getMonth(),1);calSel=dkey(d);renderBigCal();openModal('calModal')}
+function renderBigCal(){
+  const y=calM.getFullYear(),m=calM.getMonth(),now=new Date();
+  $('#calH').textContent=MONN[m]+' '+y;
+  $('#bigCal').innerHTML=['Po','Út','St','Čt','Pá','So','Ne'].map(x=>`<span>${x}</span>`).join('')+monthDays(y,m).map(x=>{const k=dkey(x),ns=notes[k]||[];
+    return`<button data-d="${k}" class="${x.getMonth()!==m?'o':''}${sameDay(x,now)?' t':''}${k===calSel?' s':''}${ndOf(x).startsWith('!')?' h':''}${ns.length?' n':''}"><b>${x.getDate()}</b><small>${esc(ndText(x))}</small>${ns.slice(0,2).map(n=>`<i>${esc(n.text)}</i>`).join('')}</button>`}).join('');
+  renderDay();
+}
+function renderDay(){
+  const d=new Date(calSel+'T12:00'),ns=notes[calSel]||[];
+  $('#dayPanel').innerHTML=`<h3>${esc(dateLong(d))}</h3><p class="mut" style="margin:0">${ndOf(d).startsWith('!')?esc(ndText(d)):'Svátek má '+esc(ndText(d))}</p>
+    <ul>${ns.map(n=>`<li><span>${esc(n.text)}</span><button data-del="${n.id}" title="Smazat poznámku" aria-label="Smazat poznámku">✕</button></li>`).join('')}</ul>
+    <form class="row" id="noteForm"><input class="in" id="noteIn" placeholder="Nová poznámka, např. Zkouška s kapelou 19:00" aria-label="Nová poznámka"><button class="pri">Přidat</button></form>`;
+  $('#noteForm').onsubmit=e=>{e.preventDefault();const t=$('#noteIn').value.trim();if(!t)return;(notes[calSel]??=[]).push({id:uid(),text:t});saveNotes();renderBigCal();renderMiniCal();setTimeout(()=>$('#noteIn').focus(),0)};
+}
+$('#bigCal').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;calSel=b.dataset.d;const d=new Date(calSel+'T12:00');if(d.getMonth()!==calM.getMonth())calM=new Date(d.getFullYear(),d.getMonth(),1);renderBigCal();if(e.detail>=2)$('#noteIn').focus()});
+$('#dayPanel').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;notes[calSel]=(notes[calSel]||[]).filter(n=>n.id!==b.dataset.del);if(!notes[calSel].length)delete notes[calSel];saveNotes();renderBigCal();renderMiniCal()});
+$('#calPrev').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderBigCal()};
+$('#calNext').onclick=()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderBigCal()};
+$('#calToday').onclick=()=>{const d=new Date();calM=new Date(d.getFullYear(),d.getMonth(),1);calSel=dkey(d);renderBigCal()};
+$('#calOpen').onclick=()=>openCal();$('#topCal').onclick=()=>openCal();
+$('#miniCal').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(b){openCal(b.dataset.d);if(e.detail>=2)setTimeout(()=>$('#noteIn').focus(),0)}});
+$('#upNotes').addEventListener('click',e=>{const li=e.target.closest('li[data-d]');if(li)openCal(li.dataset.d)});
+$('#dataBtn').onclick=()=>openModal('dataModal');
+$('#wChange').onclick=()=>{$('#wForm').hidden=!$('#wForm').hidden;if(!$('#wForm').hidden)$('#wInput').focus()};
+// when the big clock card scrolls away, show date, time and the calendar button in the header
+new IntersectionObserver(es=>{for(const e of es)document.body.classList.toggle('heroOff',!e.isIntersecting)},{rootMargin:'-60px 0px 0px 0px'}).observe(document.querySelector('.hero'));
 function renderCal(){
   const d=new Date(),tm=new Date(d);tm.setDate(d.getDate()+1);
   $('#heroNd').innerHTML=ndLine(d,'Dnes')+' · zítra '+esc(ndText(tm));
@@ -1130,9 +1232,9 @@ function renderCal(){
   const doy=Math.floor((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(d.getFullYear(),0,0))/864e5);
   const items=[['Dnes',ndText(d)],['Zítra',ndText(tm)],['Pozítří',ndText(new Date(d.getFullYear(),d.getMonth(),d.getDate()+2))],
     days>0?['Do Štědrého dne',days+(days===1?' den':days<5?' dny':' dní')]:days===0?['Dnes je','Štědrý den']:null,
-    ['Týden v roce',isoWeek(d)+'.'],['Den v roce',doy+'.'],
-    ['Aplikaci používáš od',new Date(stats.first).toLocaleDateString('cs-CZ')]].filter(Boolean);
+    ['Týden v roce',isoWeek(d)+'.']].filter(Boolean);
   $('#cal').innerHTML=items.map(([a,b])=>`<li><span class="mut">${esc(a)}</span><b>${esc(b)}</b></li>`).join('');
+  renderMiniCal();
 }
 setInterval(tickClock,1000);
 
@@ -1177,7 +1279,7 @@ function drawWeather(w){
   $('#wBody').innerHTML=`<div class="wnow">${wIcon(c.weather_code,c.is_day)}<div><div class="wt">${Math.round(c.temperature_2m)}°</div><div>${esc(WMO[c.weather_code]||'')}</div><div class="mut" style="font-size:13px">pocitově ${Math.round(c.apparent_temperature)}° · vítr ${Math.round(c.wind_speed_10m)} km/h</div></div></div>
   <div class="wdays">${d.time.map((t,i)=>`<div>${lab[i]||t}${wIcon(d.weather_code[i])}<b>${Math.round(d.temperature_2m_max[i])}° / ${Math.round(d.temperature_2m_min[i])}°</b>${d.precipitation_probability_max?`<div class="mut">srážky ${d.precipitation_probability_max[i]??0} %</div>`:''}</div>`).join('')}</div>`;
 }
-$('#wForm').addEventListener('submit',e=>{e.preventDefault();const v=$('#wInput').value.trim();if(!v)return;st.city=v;st.lat=null;st.lon=null;st.cityName='';save();$('#wInput').value='';weather(true)});
+$('#wForm').addEventListener('submit',e=>{e.preventDefault();$('#wForm').hidden=true;const v=$('#wInput').value.trim();if(!v)return;st.city=v;st.lat=null;st.lon=null;st.cityName='';save();$('#wInput').value='';weather(true)});
 $('#wGeo').onclick=()=>{
   if(!navigator.geolocation){$('#wBody').innerHTML='<p class="empty">Prohlížeč neumí zjistit polohu.</p>';return}
   navigator.geolocation.getCurrentPosition(p=>{st.lat=+p.coords.latitude.toFixed(3);st.lon=+p.coords.longitude.toFixed(3);st.cityName='Moje poloha';st.city='';save();weather(true)},
@@ -2152,7 +2254,7 @@ $('#tap').onclick=()=>{const now=performance.now();if(taps.length&&now-taps[taps
 // ---------- backup / restore (JSON) ----------
 $('#bkup').onclick=async()=>{
   const dm=t=>$('#dataMsg').textContent=t;dm('Připravuji zálohu…');
-  const out={app:'Patisův zpěvník',version:2,created:new Date().toISOString(),settings:st,stats,songSettings:load('kapo-songs',{}),books:books.map(b=>({...b})),lists,songs:{}};
+  const out={app:'Patisův zpěvník',version:2,created:new Date().toISOString(),settings:st,stats,songSettings:load('kapo-songs',{}),books:books.map(b=>({...b})),lists,notes,songs:{}};
   let skipped=0;
   for(const b of books){
     try{const m={};for(const n of await listNames(b))m[n]=await readSong(b,n);out.songs[b.id]=m}catch(e){skipped++}
@@ -2170,6 +2272,7 @@ $('#restore').addEventListener('change',async e=>{
       if(b.kind==='local'){const m=(j.songs||{})[b.id]||{};await idbPut('songs',b.id,m);localCache[b.id]=m;b.songs=Object.keys(m)}
     }
     books=j.books;saveBooks();
+    if(j.notes&&typeof j.notes==='object'){notes=j.notes;saveNotes()}
     lists=Array.isArray(j.lists)?j.lists:books.filter(b=>b.id!==(j.settings||{}).unsorted).map(b=>({id:'L'+b.id,name:b.name,color:b.color,inst:b.inst||'g',items:(b.songs||[]).map(n=>b.id+'|'+n),added:{}}));saveLists();
     Object.assign(stats,j.stats||{});saveStats();store('kapo-songs',j.songSettings||{});
     const keep={tab:st.tab};Object.assign(st,j.settings||{},keep);save();applyTheme();
@@ -2196,8 +2299,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.28',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.29',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.29','5. 12. 2026','Domů: kalendář s celým měsícem a poznámkami, menší počasí, datum a čas v záhlaví po sjetí dolů, Data a záloha v menu vlevo.'],
  ['1.28','5. 12. 2026','Import z pisnicky-akordy.cz s akordy na správných místech; tlačítko Smazat vedle Upravit.'],
  ['1.27','5. 12. 2026','Režim soustředění: větší písmo, sloupce vyrovnané bez prázdných míst; dlouhá sloka může pokračovat v dalším sloupci, akord se od řádku neodtrhne.'],
  ['1.26','5. 12. 2026','Aplikace si novou verzi stáhne hned; když je nová verze na GitHubu, ukáže tlačítko pro aktualizaci.'],
