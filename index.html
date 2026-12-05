@@ -578,11 +578,10 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
       <div class="card bhead np" id="bhead">
         <div class="title">
           <div><h1 id="bkName">Zpěvník</h1><p class="mut" id="bkInfo" style="margin:4px 0 0"></p></div>
-          <div class="row"><button class="pri" id="newSong">+ Nová písnička</button><button class="sec" id="linkBtn">+ Z odkazu</button><label class="sec">Importovat (TXT, PDF)<input type="file" id="imp" accept=".txt,.cho,.chopro,.chordpro,.pdf,application/pdf" multiple hidden></label><button class="sec" id="cfgBtn" aria-expanded="false">Nastavení</button></div>
+          <div class="row"><button class="pri" id="newSong">+ Nová písnička</button><button class="sec" id="linkBtn">+ Z odkazu</button><label class="sec">Importovat (TXT, PDF)<input type="file" id="imp" accept=".txt,.cho,.chopro,.chordpro,.pdf,application/pdf" multiple hidden></label><button class="sec" id="cfgBtn" aria-expanded="false">Nastavení</button><button class="sec" id="trashBtn" hidden>Koš <span class="tcnt"></span></button></div>
         </div>
         <div class="search">
           <input class="in" id="filter" type="search" placeholder="Hledat písničku nebo interpreta…" aria-label="Hledat">
-          <div class="seg" id="by"><button data-v="all">Vše</button><button data-v="artist">Interpret</button><button data-v="title">Skladba</button></div>
           <div class="seg" id="sort"><button data-v="artist">Podle interpreta</button><button data-v="title">A–Z</button><button data-v="top">Nejhranější</button></div>
         </div>
         <div id="cfg" hidden>
@@ -1321,12 +1320,14 @@ const songKeys=()=>new Set(books.flatMap(b=>(b.songs||[]).map(n=>b.id+'|'+n)));
 const listsOf=k=>(lists||[]).filter(l=>l.items.includes(k));
 function renderBookbar(){
   const total=books.reduce((s,b)=>s+(b.songs||[]).length,0),keys=songKeys();
-  $('#bookbar').innerHTML=`<button class="bchip" data-b="__all" aria-pressed="${allMode}"><i style="background:var(--ink)"></i>Všechny písničky<small>${total}</small></button>`
-    +lists.map(l=>`<button class="bchip" data-b="${l.id}" aria-pressed="${!allMode&&curList&&l.id===curList.id}"><i style="background:${l.color}"></i>${esc(l.name)}<small>${l.items.filter(k=>keys.has(k)).length}</small></button>`).join('')
-    +`<button class="bchip add" id="addBook">+ Nový zpěvník</button>`+(trashCount()?`<button class="bchip add" id="trashBtn">Koš – obnovit smazané<small>${trashCount()}</small></button>`:'');
+  $('#bookbar').hidden=allMode;
+  const tc=trashCount();$('#trashBtn').hidden=!tc;$('#trashBtn').title=tc?'Koš – obnovit smazané ('+tc+')':'';$('#trashBtn .tcnt').textContent=tc?'('+tc+')':'';
+  $('#bookbar').innerHTML=lists.map(l=>`<button class="bchip" data-b="${l.id}" aria-pressed="${!allMode&&curList&&l.id===curList.id}"><i style="background:${l.color}"></i>${esc(l.name)}<small>${l.items.filter(k=>keys.has(k)).length}</small></button>`).join('')
+    +`<button class="bchip add" id="addBook">+ Nový zpěvník</button>`;
   $('#navSongs').textContent=total||'';$('#navCount').textContent=lists.length||'';
 }
-$('#bookbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addBook'){openNewBook();return}if(b.id==='trashBtn'){openTrash();return}if(b.dataset.b==='__all'){activateAll();return}activate(b.dataset.b)});
+$('#bookbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='addBook'){openNewBook();return}activate(b.dataset.b)});
+$('#trashBtn').onclick=()=>openTrash();
 let nb={color:COLORS[0],inst:'g'};
 function openNewBook(){nb={color:COLORS[lists.length%COLORS.length],inst:st.inst};$('#newBook').hidden=false;$('#nbName').value='';swatches($('#nbColor'),nb.color,c=>nb.color=c);$('#nbName').focus()}
 $('#nbCancel').onclick=()=>$('#newBook').hidden=true;
@@ -1381,9 +1382,9 @@ $('#permBtn').onclick=async()=>{try{await dirOf(permBook||books[0],true);await r
 let artistFilter='',navOrder=[],navCtx='';
 function renderList(){
   const box=$('#songs'),all=items();
-  const q=norm($('#filter').value.trim()),by=st.by||'all';
-  let f=all.filter(s=>(!artistFilter||norm(s.artist)===artistFilter)&&(!q||(by!=='title'&&norm(s.artist).includes(q))||(by!=='artist'&&norm(s.title).includes(q))));
-  segSet('#by',by);segSet('#sort',st.sort);
+  const q=norm($('#filter').value.trim());
+  let f=all.filter(s=>(!artistFilter||norm(s.artist)===artistFilter)&&(!q||norm(s.artist).includes(q)||norm(s.title).includes(q)));
+  segSet('#sort',st.sort);
   if(!f.length){box.innerHTML=`<p class="empty">${all.length?'Nic nenalezeno.':allMode?'Zatím tu nejsou žádné písničky – přidej je tlačítkem + Nová písnička, + Z odkazu nebo Importovat.':'Zpěvník je prázdný. Otevři písničku ve Skladbách a dej „Do zpěvníku…“, nebo sem přidej novou.'}</p>`;$('#alpha').innerHTML='';return}
   const plays=s=>(stats.songs[s.bid+'|'+s.n]||{}).n||0;
   const k=s=>esc(s.bid+'|'+s.n);
@@ -1419,7 +1420,6 @@ function renderQuick(){
 }
 $('#topArtists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;artistFilter=artistFilter===b.dataset.a?'':b.dataset.a;$('#filter').value='';renderList();renderQuick();$('#songs').scrollIntoView({block:'start'})});
 $('#filter').addEventListener('input',()=>{artistFilter='';renderList();renderQuick()});
-$('#by').onclick=e=>{const b=e.target.closest('button');if(b){st.by=b.dataset.v;save();renderList()}};
 $('#sort').onclick=e=>{const b=e.target.closest('button');if(b){st.sort=b.dataset.v;save();renderList()}};
 $('#songs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const [bid,...f]=b.dataset.k.split('|');openSong(bid,f.join('|'))});
 // settings: a songbook (name, colour, instrument, delete) or, in Skladby, where songs are stored
@@ -2289,8 +2289,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.30',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.31',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.31','5. 12. 2026','Skladby: bez lišty se zpěvníky, hledání vždy v interpretech i názvech, Koš hned vedle Úložiště.'],
  ['1.30','5. 12. 2026','Plynulé přechody (datum v záhlaví, stránky, okna); Vzhled hned nad Daty a zálohou; ukulele odstraněno – jen kytara.'],
  ['1.29','5. 12. 2026','Domů: kalendář s celým měsícem a poznámkami, menší počasí, datum a čas v záhlaví po sjetí dolů, Data a záloha v menu vlevo.'],
  ['1.28','5. 12. 2026','Import z pisnicky-akordy.cz s akordy na správných místech; tlačítko Smazat vedle Upravit.'],
