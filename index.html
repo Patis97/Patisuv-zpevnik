@@ -27,6 +27,7 @@ button{font:inherit;color:inherit}
 button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .mut{color:var(--mut)}
 [hidden]{display:none!important}
+body{caret-color:transparent}input,textarea,select,[contenteditable]{caret-color:auto}
 
 /* frame */
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px 20px;flex-wrap:wrap;padding:10px 20px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
@@ -244,6 +245,16 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .countdown span{font-size:16px;color:var(--mut);font-weight:600}
 #out{cursor:default}body.playing #out{cursor:pointer}
 .spdl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
+/* kompaktní auto posun */
+.auto{padding:6px 10px;gap:6px 12px;margin-top:10px}
+.auto .play{min-height:38px;padding:0 14px}
+.auto .spd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.auto .spd>.row{margin:0!important}
+.auto .seg.sm button{min-height:34px}
+.auto #spdBox:not([hidden]){display:flex;align-items:center;gap:10px;flex:1 1 220px}
+.auto #spdBox .spdh{gap:8px;flex:none}.auto #spdBox .spdl{display:none}
+.auto #spdBox input[type=range]{flex:1;min-width:120px}
+.auto #durBox .mut{display:none}
 #out{margin:14px 0 0;padding:4px 2px;font:15px/1.6 "JetBrains Mono",ui-monospace,monospace;white-space:pre;overflow:auto;max-height:calc(100vh - 24px);tab-size:4}
 #out .c{color:var(--red);font-weight:600}
 .edit{display:grid;gap:10px;margin-top:14px}
@@ -932,7 +943,7 @@ function applySkin(){document.documentElement.dataset.skin=st.skin;const s=SKINS
 applySkin();
 document.querySelector('#skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(b){st.skin=b.dataset.s;save();applySkin()}});
 $('#sideTgl').onclick=()=>{const off=document.body.classList.toggle('sideOff');$('#sideTgl').setAttribute('aria-expanded',!off);$('#sideTgl').setAttribute('aria-label',off?'Ukázat levý panel':'Skrýt levý panel')};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-help]');if(!b)return;openModal('helpModal');const m=$('#helpModal .mbox');m.scrollTop=b.dataset.help==='edit'?$('#helpEdit').offsetTop-70:0});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-help]');if(!b)return;openModal('helpModal');const m=$('#helpModal .mbox');m.scrollTop=0;requestAnimationFrame(()=>m.scrollTop=0)});
 function openModal(id){const m=document.getElementById(id);m.hidden=false;const x=m.querySelector('[data-close]');x&&x.focus()}
 function closeModal(m){m.hidden=true}
 document.addEventListener('click',e=>{const m=e.target.closest('.modal');if(!m)return;if(e.target===m||e.target.closest('[data-close]'))closeModal(m)});
@@ -2358,8 +2369,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.33',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.34',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.34','5. 12. 2026','Nápověda se otevírá od začátku; rámeček Auto posun je menší (vše v jednom řádku); po kliku vedle názvu nebo interpreta už nebliká kurzor.'],
  ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat.'],
  ['1.32','5. 12. 2026','Skladby: písmeno abecedy už neschová první písničku; filtr interpreta jde zrušit štítkem ✕ nebo klikem na nadpis; Úložiště a Nastavení v okně; levý panel jde plynule skrýt tlačítkem vlevo nahoře; označení v menu plynule klouže.'],
  ['1.31','5. 12. 2026','Skladby: bez lišty se zpěvníky, hledání vždy v interpretech i názvech, Koš hned vedle Úložiště.'],
