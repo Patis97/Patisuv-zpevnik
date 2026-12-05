@@ -2125,14 +2125,26 @@ $('#restore').addEventListener('change',async e=>{
 });
 
 // ---------- install as an app (shortcut on desktop / Start menu) ----------
-if('serviceWorker' in navigator&&/^https:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&/^https:/.test(location.protocol)){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{r.update();setInterval(()=>r.update(),30*60e3)}).catch(()=>{});
+  // a new version was installed while the app was open → reload once so it shows right away
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!reloaded&&!editing){reloaded=true;location.reload()}});
+}
+// check for a newer version on GitHub when the app starts / comes back to the front
+async function checkUpdate(){
+  if(!/^https:/.test(location.protocol))return;
+  try{const t=await (await fetch(APPURL+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_VERSION='([\d.]+)'/);
+    if(m&&m[1]!==APP_VERSION&&!document.querySelector('.vtoast.up')){const d=document.createElement('div');d.className='vtoast up';d.textContent='Je k dispozici verze '+m[1]+' – klikni pro aktualizaci';d.onclick=()=>location.reload();document.body.appendChild(d)}}catch(e){}
+}
+setTimeout(checkUpdate,3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 let instEv=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#installBtn').hidden=false});
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.25',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.26',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.26','5. 12. 2026','Aplikace si novou verzi stáhne hned; když je nová verze na GitHubu, ukáže tlačítko pro aktualizaci.'],
  ['1.25','5. 12. 2026','Metronom přímo u písničky (vpravo pod kapodastrem) a v režimu soustředění, blikající doby, volba bez zvuku.'],
  ['1.24','5. 12. 2026','Sloupce a „Jen text“ si pamatuje každá písnička zvlášť.'],
  ['1.23','5. 12. 2026','Počítadlo bylo / zbývá, šipky ← → a mezerník na další písničku, režim soustředění vždy celá písnička na obrazovce, názvy bez čísel ze zpěvníku.'],
