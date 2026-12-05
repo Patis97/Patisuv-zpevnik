@@ -46,8 +46,14 @@ body[data-tab=home]:not(.heroOff) .now>*{opacity:0;transform:translateY(-8px);tr
 @keyframes popIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
 .pane:not([hidden]){animation:fadeUp .3s ease both}
 .modal:not([hidden]){animation:fadeIn .2s ease both}.modal:not([hidden]) .mbox{animation:popIn .25s ease both}
-@media(prefers-reduced-motion:reduce){.now,.now>*,.hero{transition:none!important}.pane,.modal,.mbox{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.navInd,.side button,.app,.side,.now,.now>*,.hero{transition:none!important}.pane,.modal,.mbox{animation:none!important}}
 .now{align-items:center}
+.app{transition:grid-template-columns .3s ease}
+body.sideOff .app{grid-template-columns:0px minmax(0,1fr)}
+.side{transition:opacity .25s ease,padding .3s ease,visibility .3s}
+body.sideOff .side{padding-inline:0;border-right:0;overflow:hidden;visibility:hidden;opacity:0}
+#sideTgl .ar{transition:transform .3s ease;transform-origin:14.5px 12px}body.sideOff #sideTgl .ar{transform:scaleX(-1)}
+@media(max-width:760px){body.sideOff .side{display:none}}
 .calbtn{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .calbtn svg{width:20px;height:20px}
 .calbtn:hover{border-color:var(--red);color:var(--red)}
@@ -56,6 +62,10 @@ body[data-tab=home]:not(.heroOff) .now>*{opacity:0;transform:translateY(-8px);tr
 .side{background:var(--card);padding:14px 10px;display:flex;flex-direction:column;gap:4px;border-right:1px solid var(--line);position:sticky;top:var(--toph);height:calc(100vh - var(--toph));overflow-y:auto}
 .side button{display:flex;gap:12px;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;color:var(--mut);background:none;border:0;font:600 15px Nunito,sans-serif;text-align:left;cursor:pointer;white-space:nowrap}
 .side button:hover{background:var(--bg);color:var(--ink)}
+.side button{transition:background-color .3s ease,color .3s ease,box-shadow .3s ease}
+.side{position:sticky}.navInd{position:absolute;left:10px;width:4px;border-radius:4px;background:var(--red);pointer-events:none;transition:top .35s cubic-bezier(.4,0,.2,1),height .35s cubic-bezier(.4,0,.2,1),left .35s cubic-bezier(.4,0,.2,1),width .35s cubic-bezier(.4,0,.2,1),opacity .2s;z-index:1}
+.side button[aria-current=true]{box-shadow:none!important}
+@media(max-width:760px){.navInd{height:3px!important}}
 .side button[aria-current=true]{background:var(--soft);color:var(--red);box-shadow:inset 3px 0 0 var(--red)}
 .side svg{width:22px;height:22px;flex:none}
 .side .num{font:600 12px Nunito,sans-serif;color:var(--mut);margin-left:auto}
@@ -184,6 +194,7 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .swatches button[aria-pressed=true]{border-color:var(--ink)}
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:14px}
 .songs{display:grid;gap:18px;margin-top:8px}
+.grpA{scroll-margin-top:calc(var(--toph) + 14px)}
 .grpA h3{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--line)}
 .grpA h3 small{color:var(--mut);font:500 13px Nunito,sans-serif}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
@@ -202,6 +213,9 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .arts button small{color:var(--mut);font-weight:500;margin-left:4px}
 .arts button[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
 .arts button[aria-pressed=true] small{color:#ffe5df}
+.afchip{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--ink);background:var(--soft);color:var(--ink);font:700 14px Nunito,sans-serif;cursor:pointer}
+.afchip span::before{content:'Interpret: ';font-weight:500;color:var(--mut)}
+#bkName.reset{cursor:pointer}#bkName.reset:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:6px}
 .alpha{display:flex;flex-wrap:wrap;gap:4px}
 .alpha button{min-width:32px;height:32px;border:0;border-radius:8px;background:none;font:600 14px Nunito,sans-serif;cursor:pointer;color:var(--mut)}
 .alpha button:hover{background:var(--soft);color:var(--ink)}
@@ -503,10 +517,11 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 </head>
 <body>
 <header class="top">
+  <div class="row" style="gap:10px;flex-wrap:nowrap"><button class="calbtn" id="sideTgl" title="Skrýt / ukázat levý panel" aria-label="Skrýt levý panel" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="ar" d="M15.5 10l-2 2 2 2"/></svg></button>
   <button class="brand" id="brand" aria-label="Domů">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3c6 0 11 3 11 8 0 7-6 15-11 18C11 26 5 18 5 11c0-5 5-8 11-8z" fill="#e0661b"/><path d="M16 3c6 0 11 3 11 8 0 2-.5 4-1.4 6C23 11 19 8 12 7.5 13 5 14.4 3.2 16 3z" fill="#fff" opacity=".22"/></svg>
     Patisův zpěvník
-  </button>
+  </button></div>
   <div class="now"><span id="topDate"></span><b id="topClock"></b><span id="topNd"></span><button class="calbtn" id="topCal" title="Kalendář a poznámky" aria-label="Kalendář"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><circle cx="12" cy="15" r="1.4" fill="currentColor"/></svg></button></div>
 </header>
 <div class="app">
@@ -582,6 +597,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
         </div>
         <div class="search">
           <input class="in" id="filter" type="search" placeholder="Hledat písničku nebo interpreta…" aria-label="Hledat">
+          <button class="afchip" id="afChip" hidden title="Zrušit filtr a ukázat všechny"><span></span> ✕</button>
           <div class="seg" id="sort"><button data-v="artist">Podle interpreta</button><button data-v="title">A–Z</button><button data-v="top">Nejhranější</button></div>
         </div>
         <div id="cfg" hidden>
@@ -789,6 +805,12 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="dayp" id="dayPanel"></div>
   </div>
 </div>
+<div class="modal" id="cfgModal" hidden role="dialog" aria-modal="true" aria-labelledby="cfgH">
+  <div class="mbox">
+    <div class="mhead"><h2 id="cfgH">Úložiště</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <div id="cfgSlot"></div>
+  </div>
+</div>
 <div class="modal" id="trashModal" hidden role="dialog" aria-modal="true" aria-labelledby="trashH">
   <div class="mbox">
     <div class="mhead"><h2 id="trashH">Koš – obnovit smazané</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
@@ -876,6 +898,7 @@ function applySkin(){document.documentElement.dataset.skin=st.skin;const s=SKINS
   document.querySelector('#skins').innerHTML=SKINS.map(x=>`<button class="skin" data-s="${x.id}" aria-pressed="${x.id===st.skin}"><span class="pv" style="background:${x.c[0]}"><i style="background:${x.c[2]}"></i><span><b style="background:${x.c[1]};width:80%"></b><b style="background:${x.c[2]};width:45%"></b><b style="background:${x.c[1]};width:65%"></b></span></span><strong>${x.name}</strong><small>${x.desc}</small></button>`).join('')}
 applySkin();
 document.querySelector('#skins').addEventListener('click',e=>{const b=e.target.closest('.skin');if(b){st.skin=b.dataset.s;save();applySkin()}});
+$('#sideTgl').onclick=()=>{const off=document.body.classList.toggle('sideOff');$('#sideTgl').setAttribute('aria-expanded',!off);$('#sideTgl').setAttribute('aria-label',off?'Ukázat levý panel':'Skrýt levý panel')};
 function openModal(id){const m=document.getElementById(id);m.hidden=false;const x=m.querySelector('[data-close]');x&&x.focus()}
 function closeModal(m){m.hidden=true}
 document.addEventListener('click',e=>{const m=e.target.closest('.modal');if(!m)return;if(e.target===m||e.target.closest('[data-close]'))closeModal(m)});
@@ -1138,7 +1161,10 @@ function setTab(t){
   if(t!=='books')stopScroll();
   window.scrollTo(0,0);
 }
-function navMark(){const cur=st.tab==='books'?(allMode?'songs':'books'):st.tab;for(const b of $$('#nav button[data-t]'))b.setAttribute('aria-current',b.dataset.t===cur)}
+function navMark(){const cur=st.tab==='books'?(allMode?'songs':'books'):st.tab;for(const b of $$('#nav button[data-t]'))b.setAttribute('aria-current',b.dataset.t===cur);navInd()}
+function navInd(){const nav=$('#nav');let i=nav.querySelector('.navInd');if(!i){i=document.createElement('div');i.className='navInd';nav.prepend(i)}const b=nav.querySelector('button[aria-current=true]');if(!b||!b.offsetHeight){i.style.opacity=0;return}i.style.opacity=1;
+  if(matchMedia('(max-width:760px)').matches){i.style.left=b.offsetLeft+'px';i.style.width=b.offsetWidth+'px';i.style.top=(b.offsetTop+b.offsetHeight-3)+'px'}else{i.style.left=(b.offsetLeft)+'px';i.style.width='4px';i.style.top=b.offsetTop+'px';i.style.height=b.offsetHeight+'px'}}
+addEventListener('resize',()=>navInd());
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;
   if(b.dataset.t==='songs'){if(st.tab!=='books')setTab('books');activateAll();return}
   if(b.dataset.t==='books'){if(st.tab!=='books')setTab('books');if(allMode||!$('#songView').hidden){if(lists.length)activate(st.list||lists[0].id);else{activateAll();openNewBook()}}return}
@@ -1342,7 +1368,7 @@ function modeUI(){
 }
 async function activateAll(){
   stopScroll();allMode=true;curList=null;st.all=true;save();artistFilter='';navMark();
-  $('#songView').hidden=true;$('#listView').hidden=false;$('#cfg').hidden=true;$('#cfgBtn').setAttribute('aria-expanded','false');msg('');modeUI();
+  $('#songView').hidden=true;$('#listView').hidden=false;$('#cfgModal').hidden=true;msg('');modeUI();
   $('#bhead').style.setProperty('--bc','var(--ink)');$('#bkName').textContent='Skladby';
   await refreshBook();
   if(!$('#listView').hidden&&matchMedia('(min-width:760px)').matches)$('#filter').focus();
@@ -1355,7 +1381,7 @@ function items(){
 async function activate(id){
   const l=listById(id);if(!l){if(lists.length)return activate(lists[0].id);return activateAll()}
   stopScroll();allMode=false;curList=l;st.all=false;st.list=l.id;save();modeUI();navMark();
-  $('#songView').hidden=true;$('#listView').hidden=false;$('#cfg').hidden=true;$('#cfgBtn').setAttribute('aria-expanded','false');msg('');
+  $('#songView').hidden=true;$('#listView').hidden=false;$('#cfgModal').hidden=true;msg('');
   $('#bhead').style.setProperty('--bc',l.color);$('#bkName').textContent=l.name;
   await refreshBook();
 }
@@ -1383,6 +1409,7 @@ let artistFilter='',navOrder=[],navCtx='';
 function renderList(){
   const box=$('#songs'),all=items();
   const q=norm($('#filter').value.trim());
+  const afName=artistFilter&&(all.find(s=>norm(s.artist)===artistFilter)||{}).artist;$('#afChip').hidden=!artistFilter;$('#afChip span').textContent=afName||'';$('#bkName').classList.toggle('reset',!!(artistFilter||q));$('#bkName').title=artistFilter||q?'Ukázat všechny':'';
   let f=all.filter(s=>(!artistFilter||norm(s.artist)===artistFilter)&&(!q||norm(s.artist).includes(q)||norm(s.title).includes(q)));
   segSet('#sort',st.sort);
   if(!f.length){box.innerHTML=`<p class="empty">${all.length?'Nic nenalezeno.':allMode?'Zatím tu nejsou žádné písničky – přidej je tlačítkem + Nová písnička, + Z odkazu nebo Importovat.':'Zpěvník je prázdný. Otevři písničku ve Skladbách a dej „Do zpěvníku…“, nebo sem přidej novou.'}</p>`;$('#alpha').innerHTML='';return}
@@ -1420,6 +1447,8 @@ function renderQuick(){
 }
 $('#topArtists').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;artistFilter=artistFilter===b.dataset.a?'':b.dataset.a;$('#filter').value='';renderList();renderQuick();$('#songs').scrollIntoView({block:'start'})});
 $('#filter').addEventListener('input',()=>{artistFilter='';renderList();renderQuick()});
+function showAll(){artistFilter='';$('#filter').value='';renderList();renderQuick();$('#songs').scrollTop=0;window.scrollTo({top:0,behavior:'smooth'})}
+$('#afChip').onclick=showAll;$('#bkName').onclick=()=>{if($('#bkName').classList.contains('reset'))showAll()};
 $('#sort').onclick=e=>{const b=e.target.closest('button');if(b){st.sort=b.dataset.v;save();renderList()}};
 $('#songs').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const [bid,...f]=b.dataset.k.split('|');openSong(bid,f.join('|'))});
 // settings: a songbook (name, colour, instrument, delete) or, in Skladby, where songs are stored
@@ -1428,9 +1457,9 @@ function renderStore(){
   $('#srcList').innerHTML=vis.map(b=>`<div class="srow"><span class="grow"><b>${esc(b.kind==='folder'?'Složka „'+(b.folder||b.name)+'“':'V tomto prohlížeči'+(many?' ('+b.name+')':''))}</b><small>${(b.songs||[]).length} ${plural((b.songs||[]).length,'písnička','písničky','písniček')}${b.id===srcBook().id?' · sem se ukládají nové':''}</small></span>${FS?`<button class="sec" data-mv="${b.id}">${b.kind==='folder'?'Připojit jinou složku':'Přesunout do složky'}</button>`:''}</div>`).join('');
   $('#srcSel').innerHTML=vis.map(b=>`<option value="${b.id}" ${b.id===srcBook().id?'selected':''}>${esc(b.kind==='folder'?'složka '+(b.folder||b.name):'tento prohlížeč'+(many?' ('+b.name+')':''))}</option>`).join('')+(FS?'<option value="__new">+ nová složka v počítači…</option>':'');
 }
+$('#cfgSlot').appendChild($('#cfg'));
 $('#cfgBtn').onclick=()=>{
-  const open=$('#cfg').hidden;$('#cfg').hidden=!open;$('#cfgBtn').setAttribute('aria-expanded',open);if(!open)return;
-  const all=allMode;
+  const all=allMode;$('#cfg').hidden=false;$('#cfgH').textContent=all?'Úložiště':'Nastavení zpěvníku';openModal('cfgModal');
   $('#cfName').parentElement.parentElement.hidden=all;$('#cfStore').hidden=!all;$('#cfRemove').hidden=all;$('#cfFolder').hidden=true;
   $('#cfExport').textContent=all?'Exportovat všechny písničky':'Exportovat zpěvník';
   if(all){renderStore();$('#cfNote').textContent='Skladby jsou všechny tvoje písničky. Ve složce jsou jako .txt soubory a nic se neztratí; „v tomto prohlížeči“ se smažou s daty prohlížeče – proto doporučuju složku.';}
@@ -2289,8 +2318,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.31',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.32',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.32','5. 12. 2026','Skladby: písmeno abecedy už neschová první písničku; filtr interpreta jde zrušit štítkem ✕ nebo klikem na nadpis; Úložiště a Nastavení v okně; levý panel jde plynule skrýt tlačítkem vlevo nahoře; označení v menu plynule klouže.'],
  ['1.31','5. 12. 2026','Skladby: bez lišty se zpěvníky, hledání vždy v interpretech i názvech, Koš hned vedle Úložiště.'],
  ['1.30','5. 12. 2026','Plynulé přechody (datum v záhlaví, stránky, okna); Vzhled hned nad Daty a zálohou; ukulele odstraněno – jen kytara.'],
  ['1.29','5. 12. 2026','Domů: kalendář s celým měsícem a poznámkami, menší počasí, datum a čas v záhlaví po sjetí dolů, Data a záloha v menu vlevo.'],
