@@ -1956,7 +1956,7 @@ $('#copyList').addEventListener('click',e=>{
   saveLists();renderCopy();renderBookbar();renderSongLists();
 });
 $('#copyNewBtn').onclick=()=>{const n=$('#copyNew').value.trim();if(!n){$('#copyNew').focus();return}const l=newList(n);addToList(l,songKey());$('#copyNew').value='';renderCopy();renderBookbar();renderSongLists();$('#copyMsg').textContent='Vytvořen zpěvník '+n+' a písnička je v něm.'};
-function renderSongLists(){const ls=song&&song.file?listsOf(songKey()):[];$('#sLists').innerHTML=ls.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join('')}
+function renderSongLists(){const ls=song&&song.file&&!allMode?listsOf(songKey()):[];$('#sLists').innerHTML=ls.map(l=>`<span><i style="background:${l.color}"></i>${esc(l.name)}</span>`).join('')}
 
 // ---------- smart chord editor: pick a chord, click a letter ----------
 let eMode=st.eMode||'click',pRoot=0,pQual='',pErase=false;
@@ -2495,7 +2495,7 @@ addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
 const APP_VERSION='1.36',APP_DATE='5. 12. 2026';
 const CHANGES=[
- ['1.36','5. 12. 2026','Zpěvníky: přehled zpěvníků s podrobnostmi místo lišty, zpět na seznam zpěvníků, + Přidat ze Skladeb – zaškrtáš víc písniček najednou; export do Wordu, PDF nebo TXT.'],
+ ['1.36','5. 12. 2026','Zpěvníky: přehled zpěvníků s podrobnostmi místo lišty, zpět na seznam zpěvníků, + Přidat ze Skladeb – zaškrtáš víc písniček najednou; export do Wordu, PDF nebo TXT; ve Skladbách se u písničky neukazuje, ve kterém je zpěvníku.'],
  ['1.35','5. 12. 2026','Tlačítka Předchozí / Další skladba jsou nižší (v jednom řádku); pryč zbytečné texty u metronomu a „Nastavení uloženo“.'],
  ['1.34','5. 12. 2026','Nápověda se otevírá od začátku; rámeček Auto posun je menší (vše v jednom řádku); po kliku vedle názvu nebo interpreta už nebliká kurzor.'],
  ['1.33','5. 12. 2026','Úpravy: lišta s tóny zůstává celá vidět, bez náhledu pod editorem, bez Gumy (akord smažeš klikem); upozornění na neuložené změny; ikonka i s nápovědou; pryč Kopírovat.'],
