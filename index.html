@@ -327,6 +327,8 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .fnav{position:absolute;inset:auto 0 0 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;padding:8px 12px;pointer-events:none;z-index:2}
 #fPrevS{grid-column:1;justify-self:start}#fPos{grid-column:2;grid-row:1}#fNextS{grid-column:3;grid-row:1;justify-self:end}
 .fpage.fscroll{overflow:auto;scroll-behavior:auto;columns:auto!important;column-count:auto!important}
+#fOne{display:inline-flex;align-items:center;gap:6px}#fOne[hidden]{display:none}.fval{min-width:3.2ch;text-align:center;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.fdl{display:inline-flex;align-items:center;gap:6px;margin-left:6px}.fdl select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #fPlay[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .fside{pointer-events:auto;max-width:100%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
 .fside:hover{opacity:1}
@@ -875,7 +877,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <ul><li><kbd>←</kbd> <kbd>→</kbd> předchozí / další písnička, <kbd>mezerník</kbd> další písnička</li>
     <li><kbd>↑</kbd> <kbd>↓</kbd> transpozice o půltón</li><li><kbd>Esc</kbd> zavře okno nebo režim soustředění</li></ul>
     <h3>Režim soustředění</h3>
-    <ul><li>Jen text přes celou obrazovku, rozdělený do sloupců tak, aby byla vidět celá píseň bez posouvání.</li><li>Při <b>Sloupce: 1</b> je písmo čitelné a text se dá posouvat – tlačítko <b>▶ Posun</b>, klik do textu pozastaví.</li></ul>
+    <ul><li>Jen text přes celou obrazovku, rozdělený do sloupců tak, aby byla vidět celá píseň bez posouvání.</li><li>Při <b>Sloupce: 1</b> je písmo čitelné a text se dá posouvat – tlačítko <b>▶ Posun</b>, klik do textu pozastaví. Velikost písma nastavíš <b>A− / A+</b> (dvojklik na číslo vrátí automatickou), vedle je <b>Začít za</b>.</li></ul>
     <h3 id="helpEdit">Úpravy písničky</h3>
     <ul><li><b>Akordy klikáním:</b> nahoře vyber <b>tón</b> (C, D, …) a <b>druh</b> (dur, mi, 7, …), pak klikni na písmeno v textu – akord se dá nad něj.</li>
     <li>Klik na akord, který už v textu je, ho <b>smaže</b>. „V písni“ nabízí akordy, které už v písničce máš.</li>
@@ -956,7 +958,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 <div id="focus" hidden role="dialog" aria-label="Režim soustředění">
   <div class="fnav np"><button id="fPrevS" class="fside"></button><span class="fpos" id="fPos"></span><button id="fNextS" class="fside"></button></div>
   <div class="fbar"><b id="fTitle"></b><span id="fInfo"></span>
-    <div class="fbtn"><span class="fmet"><i id="fDot"></i><button id="fMet" title="Metronom">♩ <span id="fBpm">100</span></button></span><button id="fPlay" hidden title="Auto posun (jen při 1 sloupci) – klik do textu pozastaví">▶ Posun</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
+    <div class="fbtn"><span class="fmet"><i id="fDot"></i><button id="fMet" title="Metronom">♩ <span id="fBpm">100</span></button></span><span class="fone" id="fOne" hidden><button id="fFsM" title="Menší písmo">A−</button><span id="fFsV" class="fval"></span><button id="fFsP" title="Větší písmo">A+</button><label class="fdl" title="Za kolik sekund se posun rozjede">Začít za <select id="fDelay"><option value="0">hned</option><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label></span><button id="fPlay" hidden title="Auto posun (jen při 1 sloupci) – klik do textu pozastaví">▶ Posun</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
   <div class="fpage" id="fPage"></div>
 </div>
 <script>
@@ -2291,6 +2293,10 @@ play.onclick=()=>running?stopScroll():startScroll(tapPaused);
 out.addEventListener('click',()=>{if(running)stopScroll(true);else if(tapPaused)startScroll(true)});
 $('#fPage').addEventListener('click',()=>{if(!$('#fPage').classList.contains('fscroll'))return;if(running)stopScroll(true);else if(tapPaused)startScroll(true)});
 $('#fPlay').onclick=()=>play.click();
+const fFs=d=>{const cur=parseFloat($('#fPage').style.fontSize)||24;st.fFs=Math.max(12,Math.min(72,Math.round(cur)+d));save();const p=$('#fPage'),r=p.scrollTop/Math.max(1,p.scrollHeight);renderFocus();p.scrollTop=r*p.scrollHeight;if(running)pos=curPos()};
+$('#fFsM').onclick=()=>fFs(-2);$('#fFsP').onclick=()=>fFs(2);
+$('#fFsV').ondblclick=()=>{st.fFs=0;save();renderFocus()};
+$('#fDelay').onchange=()=>{st.delay=+$('#fDelay').value||0;$('#delay').value=String(st.delay);save();settingsChanged()};
 function fPlaySync(){const b=$('#fPlay');b.setAttribute('aria-pressed',play.getAttribute('aria-pressed'));b.textContent=play.textContent.replace('Auto posun','Posun')}
 new MutationObserver(fPlaySync).observe(play,{childList:true,characterData:true,subtree:true,attributes:true});
 
@@ -2348,12 +2354,13 @@ function renderFocus(){
   if(st.fCols===1){
     // one column: readable size (longest line fits the width), the page scrolls and auto scroll works
     const maxL=Math.max(20,...P.map(l=>l.length)),colW=page.clientWidth-padX;
-    const fs=Math.max(16,Math.min(34,colW/((maxL+1)*ratio)));
+    const auto=Math.max(16,Math.min(34,colW/((maxL+1)*ratio))),fs=st.fFs?Math.max(12,Math.min(72,st.fFs)):auto;
+    $('#fFsV').textContent=Math.round(fs);$('#fFsV').title=st.fFs?'Vlastní velikost':'Automaticky';$('#fDelay').value=String(st.delay||0);
     page.style.columnCount=1;page.classList.remove('fit','loose');page.classList.add('fscroll');
     page.innerHTML=build(Math.max(26,Math.floor(colW/(fs*ratio))-1));page.style.fontSize=fs+'px';
-    $('#fPlay').hidden=page.scrollHeight<=page.clientHeight+1;fPlaySync();return;
+    $('#fOne').hidden=false;$('#fPlay').hidden=page.scrollHeight<=page.clientHeight+1;fPlaySync();return;
   }
-  $('#fPlay').hidden=true;
+  $('#fPlay').hidden=true;$('#fOne').hidden=true;
   let best={fs:0,cols:1,loose:false};const colsList=st.fCols?[st.fCols]:[1,2,3,4];
   for(const n of colsList){
     if(!st.fCols&&n>1&&(page.clientWidth-padX)/n<220)continue;
@@ -2518,8 +2525,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.38',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.39',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.39','6. 12. 2026','Režim soustředění (1 sloupec): velikost písma A− / A+ a „Začít za“ přímo v liště.'],
  ['1.38','6. 12. 2026','Odpočet posunu je malý v rohu a nezakrývá text; v režimu soustředění s 1 sloupcem jde auto posun (▶ Posun, klik do textu pozastaví); pořadí 1 / 187 je uprostřed.'],
  ['1.37','5. 12. 2026','Odebrání písničky ze zpěvníku: tlačítko u písničky, nebo odškrtnutím v okně + Přidat ze Skladeb. Ve Skladbách písnička zůstane. Tlačítko Zpět ukazuje, kam se vracíš (seznam skladeb / zpěvník).'],
  ['1.36','5. 12. 2026','Zpěvníky: přehled zpěvníků s podrobnostmi místo lišty, zpět na seznam zpěvníků, + Přidat ze Skladeb – zaškrtáš víc písniček najednou; export do Wordu, PDF nebo TXT; ve Skladbách se u písničky neukazuje, ve kterém je zpěvníku.'],
