@@ -307,6 +307,17 @@ body.focusOn .countdown{bottom:auto;top:58px}
 details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0}
 .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-top:10px}
 .dgrid.big{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
+.ozlist{display:grid;gap:12px}
+.ozrow{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card);display:grid;gap:10px}
+.ozhead{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}.ozhead>b{font-size:20px;min-width:110px}
+.ozprev{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+.ozseq{display:flex;align-items:center;gap:8px}.ozseq.wrap{flex-wrap:wrap;align-items:flex-start}
+.ozseq figure{margin:0;width:92px;text-align:center;color:var(--ink)}.ozseq figure svg{width:100%;height:auto}
+.ozmid{display:grid;justify-items:center;gap:4px;max-width:170px;text-align:center}.ozmid small{font-size:12px;color:var(--mut);line-height:1.3}
+.ozmid figure{outline:2px solid var(--red);border-radius:10px}
+.ozar{font-size:22px;color:var(--mut)}
+.oztab{margin:0;font:600 12.5px/1.25 "JetBrains Mono",monospace;background:var(--bg);border:2px solid var(--red);border-radius:10px;padding:6px 8px;color:var(--ink)}
+.oztxt{flex:1;min-width:200px;display:grid;gap:6px;align-content:start}.oztxt p{margin:0}.ozbass b{color:var(--red)}
 .dgrid figure{margin:0;text-align:center;border:1px solid var(--line);border-radius:12px;padding:6px 4px 4px;background:var(--card)}
 .dgrid svg{width:100%;max-width:130px;height:auto;color:var(--ink)}
 .dgrid figcaption{font-size:12px;color:var(--mut)}
@@ -790,12 +801,22 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
   <!-- CHORDS -->
   <section class="pane" data-sec="chords" hidden>
     <h1>Akordy – jak se hrají</h1>
+    <div class="seg" id="chView" style="margin-bottom:14px"><button data-v="hm" aria-pressed="true">Hmaty</button><button data-v="pr">Přechody</button><button data-v="orn">Ozdoby akordů</button></div>
+    <div id="ozBox" hidden>
+      <p class="note" style="margin-top:0">Průchodné akordy a basové běhy: mezi dva akordy vložíš na jednu dobu ozdobu a basa se plynule posune. Vyber přechod a možnost – ▶ Přehrát zahraje ukázku.</p>
+      <div class="row" style="align-items:center;gap:8px;margin-bottom:10px"><span class="lbl" style="margin:0">Akord</span><div class="seg sm" id="ozFrom"></div></div>
+      <div id="ozList" class="ozlist"></div>
+      <p class="note">Basový běh = jednotlivé tóny na basových strunách (E, A, D), brnkneš je mezi akordy. Taby: čísla = pražce, řádky = struny (dole nejhlubší E).</p>
+    </div>
+    <div id="ornBox" hidden><div id="ornList" class="ozlist"></div></div>
+    <div id="chHm">
     <div class="row">
       <input class="in" id="chFind" type="search" placeholder="Najdi akord, např. F#m7, Hmi, Cmaj7…" aria-label="Najdi akord">
     </div>
     <div class="roots" id="roots"></div>
     <div class="dgrid big" id="chGrid"></div>
     <p class="note">× = struna se nehraje · ○ = prázdná struna · červený pruh = barré (jeden prst přes více strun) · číslo vlevo = pražec, od kterého diagram začíná. Struny zleva: E A D G H e.</p>
+    </div>
   </section>
 
   <!-- TUNER -->
@@ -1166,7 +1187,7 @@ function diagram(nm,f){
   for(let i=0;i<n;i++)s+=`<line x1="${X(i)}" x2="${X(i)}" y1="${T}" y2="${T+5*R}" stroke="currentColor" stroke-opacity=".6"/>`;
   if(base>1)s+=`<text x="${X(0)-8}" y="${T+R*.5+4}" text-anchor="end" font-size="10" fill="currentColor">${base}</text>`;
   const a=f.indexOf(mn),b=f.lastIndexOf(mn);
-  if(mn>0&&a!==b&&b===n-1&&f.slice(a,b+1).every(x=>x>=mn)){const y=T+(mn-base+.5)*R;s+=`<rect x="${X(a)-6}" y="${y-6}" width="${X(b)-X(a)+12}" height="12" rx="6" fill="#e0661b"/>`}
+  if(mn>0&&b-a>=(n===6?3:2)&&b===n-1&&f.slice(a,b+1).every(x=>x>=mn)){const y=T+(mn-base+.5)*R;s+=`<rect x="${X(a)-6}" y="${y-6}" width="${X(b)-X(a)+12}" height="12" rx="6" fill="#e0661b"/>`}
   f.forEach((x,i)=>{
     if(x<0)s+=`<text x="${X(i)}" y="${T-6}" text-anchor="middle" font-size="11" fill="currentColor">×</text>`;
     else if(x===0)s+=`<circle cx="${X(i)}" cy="${T-9}" r="4" fill="none" stroke="currentColor" stroke-width="1.4"/>`;
@@ -2498,6 +2519,78 @@ async function openWiki(s){
 }
 let dailySong=null;
 document.addEventListener('click',e=>{if(e.target.closest('#dWiki')&&dailySong)openWiki(dailySong)});
+// ---- přechody a ozdoby akordů ----
+const OZ_CH={C:[-1,3,2,0,1,0],'C/H':[-1,2,2,0,1,0],'C/E':[0,3,2,0,1,0],C7:[-1,3,2,3,1,0],Cadd9:[-1,3,2,0,3,0],Csus4:[-1,3,3,0,1,1],
+  Ami:[-1,0,2,2,1,0],'Ami/G':[3,0,2,2,1,0],Ami7:[-1,0,2,0,1,0],Asus2:[-1,0,2,2,0,0],Asus4:[-1,0,2,2,3,0],A:[-1,0,2,2,2,0],A7:[-1,0,2,0,2,0],
+  G:[3,2,0,0,0,3],'G/H':[-1,2,0,0,0,3],'G/F#':[2,2,0,0,0,3],G7:[3,2,0,0,0,1],
+  Emi:[0,2,2,0,0,0],'Emi/D':[-1,-1,0,0,0,0],Emi7:[0,2,2,0,3,0],E:[0,2,2,1,0,0],E7:[0,2,0,1,0,0],Esus4:[0,2,2,2,0,0],
+  D:[-1,-1,0,2,3,2],'D/F#':[2,-1,0,2,3,2],Dsus4:[-1,-1,0,2,3,3],Dsus2:[-1,-1,0,2,3,0],D7:[-1,-1,0,2,1,2],
+  Dmi:[-1,-1,0,2,3,1],F:[1,3,3,2,1,1],Fmaj7:[-1,-1,3,2,1,0],Hmi:[-1,2,4,4,3,2],'Hmi/A':[-1,0,4,4,3,2]};
+// run: [struna 6=E … 1=e, pražec]
+const OZ=[
+ {a:'C',b:'Ami',o:[{n:'C/H',t:'V C přesuň prsteník na struně A ze 3. na 2. pražec.',bass:'C → H → A'},{n:'G/H',t:'Mezi C a Ami chyť na jednu dobu G/H (bez basové struny E).',bass:'C → H → A'},{run:[[5,3],[5,2],[5,0]],t:'Jen basové tóny na struně A: 3., 2. pražec, prázdná.',bass:'C → H → A'}]},
+ {a:'Ami',b:'C',o:[{n:'G/H',t:'Z Ami přes G/H nahoru do C.',bass:'A → H → C'},{run:[[5,0],[5,2],[5,3]],t:'Struna A: prázdná, 2. a 3. pražec.',bass:'A → H → C'}]},
+ {a:'G',b:'Emi',o:[{n:'G/F#',t:'V G přesuň prst na struně E z 3. na 2. pražec.',bass:'G → F# → E'},{run:[[6,3],[6,2],[6,0]],t:'Struna E: 3., 2. pražec, prázdná.',bass:'G → F# → E'}]},
+ {a:'Emi',b:'G',o:[{n:'D/F#',t:'Mezi Emi a G krátce D/F# (palec nebo prst na 2. pražci struny E).',bass:'E → F# → G'},{run:[[6,0],[6,2],[6,3]],t:'Struna E: prázdná, 2. a 3. pražec.',bass:'E → F# → G'}]},
+ {a:'Emi',b:'C',o:[{n:'Emi/D',t:'Hraj jen 4 tenké struny (D je prázdná) a pak C.',bass:'E → D → C'},{run:[[4,2],[4,0],[5,3]],t:'Struna D: 2. pražec, prázdná, pak struna A 3. pražec.',bass:'E → D → C'}]},
+ {a:'Emi',b:'Ami',o:[{n:'E7',t:'Emi změň na E7 (přidej prst na G 1. pražec) – táhne do Ami.',bass:'E → A'},{run:[[6,0],[6,2],[6,3],[5,0]],t:'Struna E: prázdná, 2., 3. pražec a pak prázdná A.',bass:'E → F# → G → A'}]},
+ {a:'Ami',b:'Emi',o:[{n:'Ami/G',t:'K Ami přidej malíček na 3. pražec struny E.',bass:'A → G → E'},{run:[[5,0],[6,3],[6,2],[6,0]],t:'Prázdná A, pak struna E: 3., 2. pražec, prázdná.',bass:'A → G → F# → E'}]},
+ {a:'Ami',b:'F',o:[{n:'Ami/G',t:'K Ami přidej 3. pražec na struně E, pak F.',bass:'A → G → F'},{run:[[5,0],[6,3],[6,1]],t:'Prázdná A, struna E 3. pražec, pak F (1. pražec).',bass:'A → G → F'}]},
+ {a:'Ami',b:'G',o:[{n:'Ami/G',t:'Ami s basou G (3. pražec struny E) – měkký přechod do G.',bass:'A → G'}]},
+ {a:'Ami',b:'Dmi',o:[{n:'A7',t:'Ami změň na A7 – silně táhne do Dmi.',bass:'A → D'}]},
+ {a:'G',b:'C',o:[{n:'G/H',t:'V G zahraj basu na struně A 2. pražec (H), pak C.',bass:'G → H → C'},{n:'G7',t:'G7 (1. pražec na struně e) – táhne do C.',bass:'G → C'},{run:[[6,3],[5,0],[5,2],[5,3]],t:'Struna E 3. pražec, prázdná A, 2. a 3. pražec.',bass:'G → A → H → C'}]},
+ {a:'C',b:'G',o:[{n:'C/H',t:'C s basou H, pak G.',bass:'C → H → G'},{run:[[5,3],[5,2],[5,0],[6,3]],t:'Struna A: 3., 2. pražec, prázdná, pak struna E 3. pražec.',bass:'C → H → A → G'}]},
+ {a:'C',b:'F',o:[{n:'C7',t:'C7 (malíček na struně G 3. pražec) – táhne do F.',bass:'C → F'},{n:'C/E',t:'C s prázdnou basou E – E je půltón pod F.',bass:'C → E → F'}]},
+ {a:'F',b:'C',o:[{n:'Fmaj7',t:'Malé F bez prstu na struně e – měkký přechod do C.',bass:'F → C'},{run:[[4,3],[4,2],[4,0],[5,3]],t:'Struna D: 3., 2. pražec, prázdná, pak struna A 3. pražec.',bass:'F → E → D → C'}]},
+ {a:'G',b:'D',o:[{n:'G/F#',t:'G s basou F#, pak D.',bass:'G → F# → D'}]},
+ {a:'D',b:'G',o:[{n:'D/F#',t:'D s palcem na 2. pražci struny E – F# táhne do G.',bass:'D → F# → G'},{run:[[6,0],[6,2],[6,3]],t:'Struna E: prázdná, 2. a 3. pražec.',bass:'E → F# → G'}]},
+ {a:'D',b:'Hmi',o:[{run:[[5,5],[5,4],[5,2]],t:'Struna A: 5., 4. a 2. pražec.',bass:'D → C# → H'}]},
+ {a:'Hmi',b:'G',o:[{n:'Hmi/A',t:'Hmi s prázdnou basou A, pak G.',bass:'H → A → G'}]},
+ {a:'A',b:'D',o:[{n:'A7',t:'A7 – táhne do D.',bass:'A → D'},{run:[[5,0],[5,2],[5,4],[4,0]],t:'Struna A: prázdná, 2., 4. pražec, pak prázdná D.',bass:'A → H → C# → D'}]},
+ {a:'E',b:'Ami',o:[{n:'E7',t:'E7 – táhne do Ami.',bass:'E → A'},{run:[[6,0],[6,2],[6,4],[5,0]],t:'Struna E: prázdná, 2., 4. pražec, pak prázdná A.',bass:'E → F# → G# → A'}]},
+];
+const OZ_ORN=[
+ {c:'C',o:[['Cadd9','Malíček na struně H 3. pražec – vzdušnější C.'],['Csus4','Napětí, které se vrátí do C.']]},
+ {c:'D',o:[['Dsus4','Malíček na struně e 3. pražec a zpátky do D.'],['Dsus2','Zvedni prst ze struny e – prázdná struna.']]},
+ {c:'A',o:[['Asus2','Zvedni prst ze struny H.'],['Asus4','Přidej prst na strunu H 3. pražec.']]},
+ {c:'Ami',o:[['Asus2','Zvedni prst ze struny H (2. struna prázdná).'],['Asus4','Na struně H 3. pražec místo 1.'],['Ami7','Zvedni prst ze struny G.']]},
+ {c:'Emi',o:[['Emi7','Přidej prst na strunu H 3. pražec.'],['Esus4','Přidej prst na strunu G 2. pražec.']]},
+ {c:'E',o:[['Esus4','Prst ze struny G 1. pražec přesuň na 2. pražec.']]},
+ {c:'G',o:[['G7','Na struně e 1. pražec místo 3. – táhne do C.']]},
+ {c:'F',o:[['Fmaj7','Malé F bez prstu na struně e.']]},
+];
+let ozView='hm',ozFrom='',ozSel={};
+const ozTab=run=>{const nm=['e','H','G','D','A','E'],L=nm.map(n=>n+' |');run.forEach(([s,f])=>{for(let i=0;i<6;i++)L[i]+=(i+1===s?'-'+f:'-'.repeat(1+String(f).length))+'-'});return L.map(l=>l+'--|').join('\n')};
+function ozFig(n){return OZ_CH[n]?`<figure>${diagram(n,OZ_CH[n])}</figure>`:''}
+function renderOz(){
+  const v=ozView;$('#chHm').hidden=v!=='hm';$('#ozBox').hidden=v!=='pr';$('#ornBox').hidden=v!=='orn';segSet('#chView',v);
+  if(v==='pr'){
+    const froms=[...new Set(OZ.map(x=>x.a))];
+    $('#ozFrom').innerHTML=['',...froms].map(f=>`<button data-v="${f}" aria-pressed="${ozFrom===f}">${f||'Všechny'}</button>`).join('');
+    $('#ozList').innerHTML=OZ.map((x,i)=>({x,i})).filter(({x})=>!ozFrom||x.a===ozFrom||x.b===ozFrom).map(({x,i})=>{
+      const k=ozSel[i]||0,o=x.o[k];
+      const mid=o.run?`<pre class="oztab">${ozTab(o.run)}</pre>`:ozFig(o.n);
+      return `<div class="ozrow"><div class="ozhead"><b>${x.a} → ${x.b}</b><div class="seg sm">${x.o.map((y,j)=>`<button data-oz="${i}" data-k="${j}" aria-pressed="${j===k}">${y.run?'basový běh':esc(y.n)}</button>`).join('')}</div></div>
+        <div class="ozprev"><div class="ozseq">${ozFig(x.a)}<span class="ozar">→</span><div class="ozmid">${mid}<small>${o.run?'jen basa':'na 1 dobu'}</small></div><span class="ozar">→</span>${ozFig(x.b)}</div>
+        <div class="oztxt"><p>${esc(o.t)}</p><p class="ozbass">Basa: <b>${esc(o.bass)}</b></p><button class="tb" data-ozplay="${i}">▶ Přehrát</button></div></div></div>`}).join('');
+  }else if(v==='orn'){
+    $('#ornList').innerHTML=OZ_ORN.map(x=>`<div class="ozrow"><div class="ozhead"><b>${x.c}</b><span class="mut">ozdoby přímo na akordu – střídej s ${x.c}</span></div><div class="ozseq wrap">${ozFig(x.c)}${x.o.map(([n,t])=>`<div class="ozmid">${ozFig(n)}<small>${esc(t)}</small><button class="tb" data-ornplay="${x.c}|${n}">▶</button></div>`).join('')}</div></div>`).join('');
+  }
+}
+$('#chView').onclick=e=>{const b=e.target.closest('button');if(!b)return;ozView=b.dataset.v;renderOz()};
+$('#ozFrom').onclick=e=>{const b=e.target.closest('button');if(!b)return;ozFrom=b.dataset.v;renderOz()};
+$('#ozList').addEventListener('click',e=>{const b=e.target.closest('[data-oz]');if(b){ozSel[b.dataset.oz]=+b.dataset.k;renderOz();return}const p=e.target.closest('[data-ozplay]');if(p)ozPlay(OZ[+p.dataset.ozplay],ozSel[p.dataset.ozplay]||0)});
+$('#ornList').addEventListener('click',e=>{const p=e.target.closest('[data-ornplay]');if(!p)return;const[a,n]=p.dataset.ornplay.split('|');ozSeq([['c',a],['c',n],['c',a]])});
+// zvuk: jednoduchá „drnkací“ syntéza (Karplus-Strong)
+let ozAC=null;const OPEN=[40,45,50,55,59,64];
+function ozPluck(midi,t,vol=.5){const c=ozAC,f=440*2**((midi-69)/12),sr=c.sampleRate,N=Math.round(sr/f),len=Math.round(sr*1.6),buf=c.createBuffer(1,len,sr),d=buf.getChannelData(0);
+  for(let i=0;i<N;i++)d[i]=Math.random()*2-1;for(let i=N;i<len;i++)d[i]=(d[i-N]+d[i-N+1])*.4985;
+  const s=c.createBufferSource(),g=c.createGain();g.gain.value=vol;s.buffer=buf;s.connect(g).connect(c.destination);s.start(t)}
+function ozStrum(fr,t){fr.forEach((x,i)=>{if(x>=0)ozPluck(OPEN[i]+x,t+i*.035,.32)})}
+function ozSeq(steps){ozAC=ozAC||new (window.AudioContext||window.webkitAudioContext)();ozAC.resume&&ozAC.resume();let t=ozAC.currentTime+.05;
+  for(const[k,v,dur]of steps){if(k==='c'){ozStrum(OZ_CH[v],t);t+=dur||1.1}else{ozPluck(OPEN[6-v[0]]+v[1],t,.6);t+=dur||.42}}}
+function ozPlay(x,k){const o=x.o[k];ozSeq([['c',x.a],...(o.run?o.run.map(r=>['n',r]):[['c',o.n,.7]]),['c',x.b,1.4]])}
+renderOz();
 function openFocus(){if(running||tapPaused)stopScroll();document.body.classList.add('focusOn');$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function closeFocus(){if(running||tapPaused)stopScroll();document.body.classList.remove('focusOn');$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
@@ -2650,8 +2743,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.49',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.50',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.50','6. 12. 2026','Akordy: nové záložky Přechody (průchodné akordy a basové běhy mezi akordy, s diagramy, taby a ▶ ukázkou) a Ozdoby akordů (sus2, sus4, add9, maj7…).'],
  ['1.49','6. 12. 2026','Export i u jedné písničky (tlačítko Export vedle Tisk) a přímo z karty zpěvníku – Word, PDF, TXT.'],
  ['1.48','6. 12. 2026','Písnička dne vydrží celý den (i po zavření aplikace); tlačítko 📖 Zajímavost – krátký článek z Wikipedie o písničce a interpretovi.'],
  ['1.47','6. 12. 2026','Přehrávač: pod videem posuvník hlasitosti (pamatuje se).'],
