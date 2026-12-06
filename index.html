@@ -175,7 +175,11 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .cal li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .cal li:last-child{border:0}
 .cal b{font-weight:600;text-align:right}
-.daily{display:block;width:100%;text-align:left;border:0;border-radius:14px;padding:14px;background:var(--soft);cursor:pointer;margin-bottom:14px}
+.daily{position:relative;border-radius:14px;background:var(--soft);margin-bottom:14px}
+.daily .dmain{display:block;width:100%;text-align:left;border:0;background:none;padding:14px;padding-right:130px;cursor:pointer;color:inherit;font:inherit;border-radius:14px}
+.daily .dwiki{position:absolute;right:10px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 13px Nunito,sans-serif;cursor:pointer}
+.daily .dwiki:hover{border-color:var(--red);color:var(--red)}
+.wiki{display:grid;gap:6px;margin-bottom:16px}.wiki h3{margin:0}.wiki p{margin:0;line-height:1.55}.wiki a{font-weight:700}
 .daily b{display:block;font:700 20px Nunito,sans-serif}
 
 /* songbooks */
@@ -935,6 +939,12 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="sec" data-close>Zrušit</button><button class="pri" id="dlOk">Uložit</button></div>
   </div>
 </div>
+<div class="modal" id="wikiModal" hidden role="dialog" aria-modal="true" aria-labelledby="wikiH">
+  <div class="mbox" style="width:min(600px,100%)">
+    <div class="mhead"><h2 id="wikiH">Zajímavost</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
+    <div id="wikiBody"></div>
+  </div>
+</div>
 <div class="modal" id="trashModal" hidden role="dialog" aria-modal="true" aria-labelledby="trashH">
   <div class="mbox">
     <div class="mhead"><h2 id="trashH">Koš – obnovit smazané</h2><button class="x" data-close aria-label="Zavřít">✕</button></div>
@@ -1453,8 +1463,13 @@ function renderHome(){
   const rec=ent.slice().sort((a,b)=>b[1].last-a[1].last).slice(0,5);
   $('#recent').innerHTML=rec.length?rec.map(([k,v],i)=>songBtn(k,v,'·',ago(v.last))).join(''):'<li class="empty">Zatím nic.</li>';
   if(all.length){
-    const d=new Date(),seed=(d.getFullYear()*372+d.getMonth()*31+d.getDate())*2654435761%4294967296,s=all[seed%all.length];
-    $('#daily').innerHTML=`<button class="daily" data-open="${esc(s.b.id+'|'+s.n)}"><span class="mut" style="font-size:13px">Dnes ti doporučuju</span><b>${esc(s.title)}</b><span class="mut">${esc(s.artist||'')}</span></button>`;
+    // picked once a day and kept, so it stays the same until midnight even after restarting the app
+    const d=new Date(),today=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),prev=load('kapo-daily',{});
+    let s=prev.day===today&&all.find(x=>x.b.id+'|'+x.n===prev.k);
+    if(!s){const seed=(d.getFullYear()*372+d.getMonth()*31+d.getDate())*2654435761%4294967296;s=all[seed%all.length];
+      if(all.length>1&&prev.k===s.b.id+'|'+s.n)s=all[(seed+1)%all.length];store('kapo-daily',{day:today,k:s.b.id+'|'+s.n})}
+    dailySong=s;
+    $('#daily').innerHTML=`<div class="daily"><button class="dmain" data-open="${esc(s.b.id+'|'+s.n)}"><span class="mut" style="font-size:13px">Dnes ti doporučuju</span><b>${esc(s.title)}</b><span class="mut">${esc(s.artist||'')}</span></button><button class="dwiki" id="dWiki" title="Zajímavost z Wikipedie">📖 Zajímavost</button></div>`;
   }else $('#daily').innerHTML='<p class="empty">Přidej do zpěvníku písničky.</p>';
   weather(false);
 }
@@ -2439,6 +2454,45 @@ async function ytShow(url){
 $('#ytVol').addEventListener('input',()=>{st.ytVol=+$('#ytVol').value;save();ytVolApply()});ytVolUI();
 setInterval(()=>{if(!ytP||!ytReady||$('#ytBox').hidden)return;
   if(st.tab!=='books'||$('#songView').hidden){try{if(ytP.getPlayerState()===1)ytP.pauseVideo()}catch(e){}}},500);
+// ---- zajímavost z Wikipedie ----
+const MUS=/(zpěv|zpěvač|hudeb|kapel|skupin|písničk|muzikant|písn|album|singl|rap|skladatel|kytar|band|singer|musician|song|rapper|group|duo|trio)/i;
+let wikiCache=load('kapo-wiki',{});
+async function wikiSearch(q,lang){
+  const u=`https://${lang}.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=extracts|description|info|pageprops&exintro=1&explaintext=1&exlimit=4&inprop=url&ppprop=disambiguation`;
+  const r=await fetch(u,{signal:AbortSignal.timeout?AbortSignal.timeout(10000):undefined});if(!r.ok)throw new Error('Wikipedie neodpovídá');const j=await r.json();
+  return Object.values((j.query||{}).pages||{}).sort((a,b)=>a.index-b.index).filter(p=>!(p.pageprops&&'disambiguation' in p.pageprops)&&p.extract);
+}
+async function wikiFor(s){
+  const key=norm(s.artist+'|'+s.title),c=wikiCache[key];if(c&&Date.now()-c.t<30*864e5)return c.d;
+  const out={song:null,artist:null};
+  const findSong=async lang=>{for(const p of await wikiSearch(`${s.title} ${s.artist}`,lang))if(norm(p.title).includes(norm(s.title))&&MUS.test((p.description||'')+' '+p.extract.slice(0,400))&&norm(p.extract).includes(norm(s.artist).split(' ')[0]))return{...p,lang};return null};
+  const findArt=async lang=>{for(const p of (await wikiSearch(s.artist,lang)).slice(0,3))if(MUS.test((p.description||'')+' '+p.extract.slice(0,300)))return{...p,lang};return null};
+  let tries=0,fails=0;const safe=pr=>{tries++;return pr.catch(()=>{fails++;return null})};
+  for(const lang of['cs','en']){
+    const [a,b]=await Promise.all([!out.song&&s.title&&s.artist?safe(findSong(lang)):null,!out.artist&&s.artist?safe(findArt(lang)):null]);
+    out.song=out.song||a;out.artist=out.artist||b;if(out.song&&out.artist)break;
+  }
+  if(tries&&fails===tries)throw new Error('offline');
+  const slim=p=>p&&{title:p.title,desc:p.description||'',text:p.extract,url:p.fullurl,lang:p.lang};
+  const d={song:slim(out.song),artist:slim(out.artist)};
+  wikiCache[key]={t:Date.now(),d};const ks=Object.keys(wikiCache);if(ks.length>60)for(const k of ks.slice(0,ks.length-60))delete wikiCache[k];store('kapo-wiki',wikiCache);
+  return d;
+}
+function wikiPart(p,label){
+  const paras=p.text.split(/\n+/).map(x=>x.trim()).filter(Boolean);let txt='',n=0;
+  for(const x of paras){if(n>=2||(txt.length>700&&n))break;txt+=`<p>${esc(x)}</p>`;n++}
+  return `<section class="wiki"><span class="lbl">${label}</span><h3>${esc(p.title)}</h3>${p.desc?`<p class="mut" style="margin-top:-4px">${esc(p.desc)}</p>`:''}${txt}<a href="${esc(p.url)}" target="_blank" rel="noopener">Číst celý článek na Wikipedii ↗</a></section>`;
+}
+async function openWiki(s){
+  $('#wikiH').textContent=s.artist?s.artist:s.title;$('#wikiBody').innerHTML='<p class="mut">Hledám na Wikipedii…</p>';openModal('wikiModal');
+  try{const d=await wikiFor(s);
+    $('#wikiBody').innerHTML=(d.song?wikiPart(d.song,'O písničce'):'')+(d.artist?wikiPart(d.artist,'O interpretovi'):'')
+      ||`<p>Na Wikipedii jsem o „${esc(s.artist||s.title)}“ nic nenašel.</p><a href="https://cs.wikipedia.org/w/index.php?search=${encodeURIComponent((s.artist||'')+' '+s.title)}" target="_blank" rel="noopener">Hledat na Wikipedii ↗</a>`;
+    if(d.song||d.artist)$('#wikiBody').insertAdjacentHTML('beforeend','<p class="note" style="margin-top:14px">Zdroj: Wikipedie (CC BY-SA 4.0)</p>');
+  }catch(e){$('#wikiBody').innerHTML=`<p>Wikipedii se nepodařilo načíst – jsi online?</p>`}
+}
+let dailySong=null;
+document.addEventListener('click',e=>{if(e.target.closest('#dWiki')&&dailySong)openWiki(dailySong)});
 function openFocus(){if(running||tapPaused)stopScroll();document.body.classList.add('focusOn');$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function closeFocus(){if(running||tapPaused)stopScroll();document.body.classList.remove('focusOn');$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
@@ -2591,8 +2645,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.47',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.48',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.48','6. 12. 2026','Písnička dne vydrží celý den (i po zavření aplikace); tlačítko 📖 Zajímavost – krátký článek z Wikipedie o písničce a interpretovi.'],
  ['1.47','6. 12. 2026','Přehrávač: pod videem posuvník hlasitosti (pamatuje se).'],
  ['1.46','6. 12. 2026','Akordy psané dohromady (CG, Gsus4Am7) a řádky se značkami | /*/ se poznají jako akordy – jsou barevné a transponují se.'],
  ['1.45','6. 12. 2026','Přehrávač: jen samotný YouTube přehrávač, bez zdvojených tlačítek pod ním.'],
