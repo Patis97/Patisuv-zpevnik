@@ -1068,8 +1068,12 @@ function useFlat(k){
   return k.m?[2,7,0,5,10,3].includes(r):[5,10,3,8,1].includes(r);
 }
 const fmt=(p,sh,flat)=>name(p.r+sh,flat)+p.suf+(p.b!==null?'/'+name(p.b+sh,flat):'');
-function tokChord(t){const m=t.match(/^(\(?)(.*?)(\)?)$/);const p=parse(m[2]);return p?{pre:m[1],p,post:m[3]}:null}
-const IGN=/^(\|+|:|:?\|\|?:?|-+|x\d+|\(?\d+x\)?|\.\.\.|N\.C\.|%|\/)$/i;
+// one token can hold glued chords ("CG", "Gsus4Am7"): split at chord roots so every part is a valid chord
+function splitGlued(x){const p=parse(x);if(p)return[p];if(x.length>16)return null;
+  for(let j=x.length-1;j>0;j--){if(!/[A-H]/.test(x[j]))continue;const a=parse(x.slice(0,j));if(!a)continue;const rest=splitGlued(x.slice(j));if(rest&&rest.length<4)return[a,...rest]}
+  return null}
+function tokChord(t){const m=t.match(/^(\(?)(.*?)(\)?)$/);const ps=m[2]?splitGlued(m[2]):null;return ps?{pre:m[1],p:ps[0],ps,post:m[3]}:null}
+const IGN=/^([^A-Za-z0-9À-ž]+|x\d+|\(?\d+x\)?|\(?\d+×\)?|N\.C\.)$/i;
 function isChordLine(l){
   const ts=l.trim().split(/\s+/).filter(Boolean);if(!ts.length)return false;
   let n=0;for(const t of ts){if(IGN.test(t))continue;if(!tokChord(t))return false;n++}
@@ -1078,7 +1082,7 @@ function isChordLine(l){
 function chordsOf(text){
   const out=[];
   for(const l of text.split('\n')){
-    if(isChordLine(l)){for(const t of l.trim().split(/\s+/)){const c=tokChord(t);if(c)out.push(c.p)}}
+    if(isChordLine(l)){for(const t of l.trim().split(/\s+/)){const c=tokChord(t);if(c)out.push(...c.ps)}}
     else for(const m of l.matchAll(/\[([^\]]+)\]/g)){const p=parse(m[1]);if(p)out.push(p)}
   }
   return out;
@@ -1093,7 +1097,7 @@ function render(text,sh,flat){
         if(o.length<m.index){const pad=' '.repeat(m.index-o.length);o+=pad;h+=pad}
         else if(o.length){o+=' ';h+=' '}
         const c=tokChord(m[0]);
-        if(c){const s=c.pre+fmt(c.p,sh,flat)+c.post;o+=s;h+='<span class="c">'+esc(s)+'</span>'}
+        if(c){const s=c.pre+c.ps.map(x=>fmt(x,sh,flat)).join('')+c.post;o+=s;h+='<span class="c">'+esc(s)+'</span>'}
         else{o+=m[0];h+=esc(m[0])}
       }
       plain.push(o);html.push(h);
@@ -2582,8 +2586,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.45',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.46',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.46','6. 12. 2026','Akordy psané dohromady (CG, Gsus4Am7) a řádky se značkami | /*/ se poznají jako akordy – jsou barevné a transponují se.'],
  ['1.45','6. 12. 2026','Přehrávač: jen samotný YouTube přehrávač, bez zdvojených tlačítek pod ním.'],
  ['1.44','6. 12. 2026','Auto posun jen podle rychlosti (zrušeno Podle délky písně); Začít za zase jako nabídka s volbou Vlastní… – zadáš sekundy v okně a uloží se k písničce.'],
  ['1.43','6. 12. 2026','Oprava: lišta Auto posun už nepřesahuje rámeček.'],
