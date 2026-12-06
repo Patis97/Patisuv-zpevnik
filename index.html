@@ -260,9 +260,10 @@ button.tile:hover::after{opacity:1;transform:translateX(3px);color:var(--red)}
 .mini select,.durin{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:600 15px Nunito,sans-serif;padding:0 8px}
 .durin{width:76px;text-align:center}
 #out{scroll-behavior:auto}
-.countdown{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:45;background:var(--card);border:3px solid var(--red);border-radius:24px;padding:14px 34px;text-align:center;box-shadow:0 20px 40px -16px #000a;pointer-events:none}
-.countdown b{display:block;font:800 88px/1 Nunito,sans-serif;color:var(--red);font-variant-numeric:tabular-nums}
-.countdown span{font-size:16px;color:var(--mut);font-weight:600}
+.countdown{position:fixed;right:18px;bottom:18px;z-index:60;display:flex;align-items:baseline;gap:8px;background:var(--card);border:2px solid var(--red);border-radius:16px;padding:8px 16px;box-shadow:0 14px 30px -14px #000a;pointer-events:none;animation:popIn .25s ease both}
+.countdown b{font:800 34px/1 Nunito,sans-serif;color:var(--red);font-variant-numeric:tabular-nums;min-width:1.3ch;text-align:center}
+.countdown span{font-size:14px;color:var(--mut);font-weight:600}
+body.focusOn .countdown{bottom:auto;top:58px}
 #out{cursor:default}body.playing #out{cursor:pointer}
 .spdl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut)}
 /* kompaktní auto posun */
@@ -323,8 +324,11 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .snav button small{flex:none}.snav button b{font-size:15px;min-width:0}.snav button em{min-width:0}
 .snav .pos{line-height:1.25;font-size:12px}
 @media(max-width:600px){.snav{grid-template-columns:1fr 1fr}.snav .pos{grid-column:1/-1;grid-row:1}}
-.fnav{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:10px;padding:8px 12px;pointer-events:none;z-index:2}
-.fside{pointer-events:auto;max-width:40%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
+.fnav{position:absolute;inset:auto 0 0 0;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:10px;padding:8px 12px;pointer-events:none;z-index:2}
+#fPrevS{grid-column:1;justify-self:start}#fPos{grid-column:2;grid-row:1}#fNextS{grid-column:3;grid-row:1;justify-self:end}
+.fpage.fscroll{overflow:auto;scroll-behavior:auto;columns:auto!important;column-count:auto!important}
+#fPlay[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.fside{pointer-events:auto;max-width:100%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
 .fside:hover{opacity:1}
 .fside.nx{text-align:right;margin-left:auto}
 .fside small{font-size:12px;color:var(--mut);font-weight:700}
@@ -871,7 +875,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
     <ul><li><kbd>←</kbd> <kbd>→</kbd> předchozí / další písnička, <kbd>mezerník</kbd> další písnička</li>
     <li><kbd>↑</kbd> <kbd>↓</kbd> transpozice o půltón</li><li><kbd>Esc</kbd> zavře okno nebo režim soustředění</li></ul>
     <h3>Režim soustředění</h3>
-    <ul><li>Jen text přes celou obrazovku, rozdělený do sloupců tak, aby byla vidět celá píseň bez posouvání.</li></ul>
+    <ul><li>Jen text přes celou obrazovku, rozdělený do sloupců tak, aby byla vidět celá píseň bez posouvání.</li><li>Při <b>Sloupce: 1</b> je písmo čitelné a text se dá posouvat – tlačítko <b>▶ Posun</b>, klik do textu pozastaví.</li></ul>
     <h3 id="helpEdit">Úpravy písničky</h3>
     <ul><li><b>Akordy klikáním:</b> nahoře vyber <b>tón</b> (C, D, …) a <b>druh</b> (dur, mi, 7, …), pak klikni na písmeno v textu – akord se dá nad něj.</li>
     <li>Klik na akord, který už v textu je, ho <b>smaže</b>. „V písni“ nabízí akordy, které už v písničce máš.</li>
@@ -952,7 +956,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 <div id="focus" hidden role="dialog" aria-label="Režim soustředění">
   <div class="fnav np"><button id="fPrevS" class="fside"></button><span class="fpos" id="fPos"></span><button id="fNextS" class="fside"></button></div>
   <div class="fbar"><b id="fTitle"></b><span id="fInfo"></span>
-    <div class="fbtn"><span class="fmet"><i id="fDot"></i><button id="fMet" title="Metronom">♩ <span id="fBpm">100</span></button></span><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
+    <div class="fbtn"><span class="fmet"><i id="fDot"></i><button id="fMet" title="Metronom">♩ <span id="fBpm">100</span></button></span><button id="fPlay" hidden title="Auto posun (jen při 1 sloupci) – klik do textu pozastaví">▶ Posun</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
   <div class="fpage" id="fPage"></div>
 </div>
 <script>
@@ -2246,9 +2250,10 @@ $('#smode').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.smode
 $('#delay').onchange=()=>{st.delay=+$('#delay').value||0;save();settingsChanged()};
 $('#dur').addEventListener('change',()=>{st.dur=parseDur($('#dur').value);$('#dur').value=fmtDur(st.dur);save();settingsChanged();if(running)startScroll(true)});
 const scroller=()=>out;
-const maxPos=()=>Math.max(0,out.scrollHeight-out.clientHeight);
-const curPos=()=>out.scrollTop;
-const setPos=v=>{out.scrollTop=v};
+const inFocus=()=>!$('#focus').hidden,box=()=>inFocus()?$('#fPage'):out;
+const maxPos=()=>{const b=box();return Math.max(0,b.scrollHeight-b.clientHeight)};
+const curPos=()=>box().scrollTop;
+const setPos=v=>{box().scrollTop=v};
 // fit the song box to the visible part of the window, so only the text scrolls and the page stays put
 function fitOut(){const th=stickyH(),top=Math.max(th,out.getBoundingClientRect().top);out.style.maxHeight=Math.max(240,innerHeight-top-16)+'px'}
 addEventListener('resize',()=>{if(document.body.classList.contains('playing'))fitOut()});
@@ -2269,7 +2274,8 @@ function tick(t){
 function startScroll(resume){
   if(st.smode==='dur'&&!st.dur){$('#dur').focus();smsg('Napiš, jak dlouho písnička trvá (např. 3:30), nebo přepni na Podle rychlosti.');return}
   document.body.classList.add('playing');
-  if(!resume){const th=stickyH(),ot=out.getBoundingClientRect().top;
+  if(!resume&&inFocus()){if(curPos()>=maxPos()-1)setPos(0)}
+  else if(!resume){const th=stickyH(),ot=out.getBoundingClientRect().top;
     // text box hidden under the header, or too little of it visible → bring its top under the header once
     if(ot<th||innerHeight-ot<(innerHeight-th)*.55)scrollTo(0,ot+scrollY-th-12);fitOut();if(curPos()>=maxPos()-1)setPos(0)}
   const now=performance.now(),rest=resume?0:(st.delay||0)*1000;
@@ -2283,6 +2289,10 @@ function endScroll(){running=false;tapPaused=false;cancelAnimationFrame(raf);$('
 function stopScroll(tap){running=false;tapPaused=!!tap;cancelAnimationFrame(raf);$('#countdown').hidden=true;if(!tap)out.style.maxHeight='';document.body.classList.toggle('playing',!!tap);play.setAttribute('aria-pressed','false');play.textContent=tap?'▶ Pokračovat':'▶ Auto posun'}
 play.onclick=()=>running?stopScroll():startScroll(tapPaused);
 out.addEventListener('click',()=>{if(running)stopScroll(true);else if(tapPaused)startScroll(true)});
+$('#fPage').addEventListener('click',()=>{if(!$('#fPage').classList.contains('fscroll'))return;if(running)stopScroll(true);else if(tapPaused)startScroll(true)});
+$('#fPlay').onclick=()=>play.click();
+function fPlaySync(){const b=$('#fPlay');b.setAttribute('aria-pressed',play.getAttribute('aria-pressed'));b.textContent=play.textContent.replace('Auto posun','Posun')}
+new MutationObserver(fPlaySync).observe(play,{childList:true,characterData:true,subtree:true,attributes:true});
 
 // ---------- focus mode: whole song on one screen, in columns ----------
 // wrap a chord line + its lyric line together at a space, so chords stay above the right syllables
@@ -2325,7 +2335,7 @@ function renderFocus(){
   // whole song on one screen: for 1–4 columns (or the chosen count) find the largest font at which nothing
   // scrolls. Long lines wrap (chords move with their words), columns are balanced, verses stay whole unless
   // keeping them whole would cost a lot of size.
-  page.classList.add('fit');page.style.columnWidth='';
+  page.classList.remove('fscroll');page.classList.add('fit');page.style.columnWidth='';
   page.innerHTML='<span id="fProbe" style="display:inline-block;white-space:pre">0000000000</span>';page.style.fontSize='100px';
   const ratio=($('#fProbe').getBoundingClientRect().width/10)/100||.6;
   const cs=getComputedStyle(page),padX=parseFloat(cs.paddingLeft)+parseFloat(cs.paddingRight),gap=parseFloat(cs.columnGap)||26;
@@ -2335,6 +2345,15 @@ function renderFocus(){
   // wrapping makes the fit not strictly monotonic, so scan from big to small: coarse steps, then fine
   const search=n=>{lastW=-1;let f=0;for(let fs=56;fs>=6;fs-=2)if(tryFs(n,fs)){f=fs;break}if(!f)return 6;
     for(let fs=f+1.75;fs>f;fs-=.25)if(tryFs(n,fs))return fs;return f};
+  if(st.fCols===1){
+    // one column: readable size (longest line fits the width), the page scrolls and auto scroll works
+    const maxL=Math.max(20,...P.map(l=>l.length)),colW=page.clientWidth-padX;
+    const fs=Math.max(16,Math.min(34,colW/((maxL+1)*ratio)));
+    page.style.columnCount=1;page.classList.remove('fit','loose');page.classList.add('fscroll');
+    page.innerHTML=build(Math.max(26,Math.floor(colW/(fs*ratio))-1));page.style.fontSize=fs+'px';
+    $('#fPlay').hidden=page.scrollHeight<=page.clientHeight+1;fPlaySync();return;
+  }
+  $('#fPlay').hidden=true;
   let best={fs:0,cols:1,loose:false};const colsList=st.fCols?[st.fCols]:[1,2,3,4];
   for(const n of colsList){
     if(!st.fCols&&n>1&&(page.clientWidth-padX)/n<220)continue;
@@ -2347,8 +2366,8 @@ function renderFocus(){
   page.style.columnCount=best.cols;page.classList.toggle('loose',best.loose);lastW=-1;tryFs(best.cols,best.fs);
   if(!st.fCols)$('#fCols').textContent='Sloupce: auto ('+best.cols+')';
 }
-function openFocus(){$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
-function closeFocus(){$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+function openFocus(){if(running||tapPaused)stopScroll();document.body.classList.add('focusOn');$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
+function closeFocus(){if(running||tapPaused)stopScroll();document.body.classList.remove('focusOn');$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
 $('#fCols').onclick=()=>{st.fCols=((st.fCols||0)+1)%5;save();renderFocus();settingsChanged()};
 $('#fHide').onclick=()=>{st.hide=!st.hide;update();renderFocus()};
@@ -2499,8 +2518,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.37',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.38',APP_DATE='5. 12. 2026';
 const CHANGES=[
+ ['1.38','6. 12. 2026','Odpočet posunu je malý v rohu a nezakrývá text; v režimu soustředění s 1 sloupcem jde auto posun (▶ Posun, klik do textu pozastaví); pořadí 1 / 187 je uprostřed.'],
  ['1.37','5. 12. 2026','Odebrání písničky ze zpěvníku: tlačítko u písničky, nebo odškrtnutím v okně + Přidat ze Skladeb. Ve Skladbách písnička zůstane. Tlačítko Zpět ukazuje, kam se vracíš (seznam skladeb / zpěvník).'],
  ['1.36','5. 12. 2026','Zpěvníky: přehled zpěvníků s podrobnostmi místo lišty, zpět na seznam zpěvníků, + Přidat ze Skladeb – zaškrtáš víc písniček najednou; export do Wordu, PDF nebo TXT; ve Skladbách se u písničky neukazuje, ve kterém je zpěvníku.'],
  ['1.35','5. 12. 2026','Tlačítka Předchozí / Další skladba jsou nižší (v jednom řádku); pryč zbytečné texty u metronomu a „Nastavení uloženo“.'],
