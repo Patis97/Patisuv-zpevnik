@@ -340,6 +340,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .fside[hidden]{display:none}
 .ytbox{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
 .ytbox h2{margin:0}
+.ytvol{display:flex;align-items:center;gap:10px;font-size:14px}.ytvol input{flex:1;accent-color:var(--red)}.ytvol b{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
 .ytv{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .ytv iframe,#ytFrame{width:100%;height:100%;display:block;border:0}
 .smet{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
@@ -766,6 +767,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
           <div class="ytbox" id="ytBox" hidden>
             <h2>Přehrávač</h2>
             <div class="ytv"><div id="ytFrame"></div></div>
+            <label class="ytvol" title="Hlasitost přehrávače"><span aria-hidden="true">🔊</span><input type="range" id="ytVol" min="0" max="100" aria-label="Hlasitost přehrávače"><b id="ytVolV"></b></label>
             <p class="note" id="ytMsg" hidden></p>
           </div>
           <div class="smet">
@@ -2417,6 +2419,8 @@ let ytP=null,ytReady=false,ytWant=null,ytApi=null;
 function ytLoadApi(){if(ytApi)return ytApi;ytApi=new Promise((ok,ko)=>{if(window.YT&&YT.Player)return ok();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();ok()};
   const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytApi=null;ko(new Error('YouTube se nepodařilo načíst (jsi online?)'))};document.head.appendChild(sc)});return ytApi}
 const ytFmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function ytVolUI(){const v=st.ytVol??80;$('#ytVol').value=v;$('#ytVolV').textContent=v}
+function ytVolApply(){ytVolUI();if(ytP&&ytReady)try{const v=st.ytVol??80;ytP.setVolume(v);v?ytP.unMute():ytP.mute()}catch(e){}}
 function ytMsg(t){$('#ytMsg').textContent=t||'';$('#ytMsg').hidden=!t}
 async function ytShow(url){
   const v=ytId(url);$('#ytBox').hidden=!v;ytWant=v;
@@ -2425,13 +2429,14 @@ async function ytShow(url){
   if(location.protocol==='file:'){ytMsg('Přehrávač funguje v nainstalované aplikaci (z webu), ne ze souboru.');return}
   try{await ytLoadApi()}catch(e){ytMsg(e.message);return}
   if(ytWant!==v)return;
-  if(ytP&&ytReady){ytP.cueVideoById({videoId:v.id,startSeconds:v.start});return}
+  if(ytP&&ytReady){ytP.cueVideoById({videoId:v.id,startSeconds:v.start});ytVolApply();return}
   if(ytP)return;
   ytP=new YT.Player('ytFrame',{host:'https://www.youtube-nocookie.com',videoId:v.id,width:'100%',height:'100%',
     playerVars:{playsinline:1,rel:0,modestbranding:1,start:v.start,origin:location.origin},
-    events:{onReady:()=>{ytReady=true;if(ytWant&&ytWant.id!==v.id)ytP.cueVideoById({videoId:ytWant.id,startSeconds:ytWant.start})},
+    events:{onReady:()=>{ytReady=true;ytVolApply();if(ytWant&&ytWant.id!==v.id)ytP.cueVideoById({videoId:ytWant.id,startSeconds:ytWant.start})},
       onError:e=>ytMsg({2:'Odkaz na video je chybný.',5:'Video nejde přehrát.',100:'Video neexistuje nebo je soukromé.',101:'Autor nepovolil přehrávání mimo YouTube.',150:'Autor nepovolil přehrávání mimo YouTube.',153:'Přehrávač se nepodařilo spustit.'}[e.data]||'Video nejde přehrát.')}});
 }
+$('#ytVol').addEventListener('input',()=>{st.ytVol=+$('#ytVol').value;save();ytVolApply()});ytVolUI();
 setInterval(()=>{if(!ytP||!ytReady||$('#ytBox').hidden)return;
   if(st.tab!=='books'||$('#songView').hidden){try{if(ytP.getPlayerState()===1)ytP.pauseVideo()}catch(e){}}},500);
 function openFocus(){if(running||tapPaused)stopScroll();document.body.classList.add('focusOn');$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
@@ -2586,8 +2591,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.46',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.47',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.47','6. 12. 2026','Přehrávač: pod videem posuvník hlasitosti (pamatuje se).'],
  ['1.46','6. 12. 2026','Akordy psané dohromady (CG, Gsus4Am7) a řádky se značkami | /*/ se poznají jako akordy – jsou barevné a transponují se.'],
  ['1.45','6. 12. 2026','Přehrávač: jen samotný YouTube přehrávač, bez zdvojených tlačítek pod ním.'],
  ['1.44','6. 12. 2026','Auto posun jen podle rychlosti (zrušeno Podle délky písně); Začít za zase jako nabídka s volbou Vlastní… – zadáš sekundy v okně a uloží se k písničce.'],
