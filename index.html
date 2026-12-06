@@ -337,6 +337,15 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .fside small{font-size:12px;color:var(--mut);font-weight:700}
 .fside b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fside[hidden]{display:none}
+.ytbox{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.ytbox h2{margin:0}
+.ytv{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;max-height:170px}
+.ytv iframe,#ytFrame{width:100%;height:100%;display:block;border:0}
+.ytc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ytc .pri{min-width:48px;min-height:40px;font-size:18px;padding:0 12px}.ytc .tb{min-width:44px}
+#ytSeek,#ytVol{accent-color:var(--red)}#ytSeek{width:100%}#ytVol{width:90px}
+#ytRate{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#ytLink{margin-left:auto;font-size:13px}
 .smet{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .smrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .smbpm{text-align:center;min-width:64px}
@@ -718,6 +727,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
           </div>
           <div class="edit np" id="editBox" hidden>
             <div class="row"><input class="in" id="eTitle" placeholder="Název písničky" aria-label="Název"><input class="in" id="eArtist" placeholder="Interpret" aria-label="Interpret"></div>
+            <input class="in" id="eYt" placeholder="Odkaz na YouTube (nepovinné) – přehraje se vpravo nad metronomem" aria-label="Odkaz na YouTube" inputmode="url">
             <div class="emode"><div class="seg" id="eMode"><button data-v="click">Akordy klikáním</button><button data-v="text">Text</button></div>
               <div class="row" style="gap:8px"><button class="sec" id="eInline">Převést [akordy] nad řádky</button><button class="ibtn" data-help="edit" title="Jak upravovat" aria-label="Nápověda k úpravám">i</button></div></div>
             <div class="palette" id="palette">
@@ -759,6 +769,14 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
               <button class="sec" id="reset">Vynulovat posun a kapodastr</button>
             </div>
           </details>
+          <div class="ytbox" id="ytBox" hidden>
+            <h2>Přehrávač</h2>
+            <div class="ytv"><div id="ytFrame"></div></div>
+            <p class="note" id="ytMsg" hidden></p>
+            <div class="ytc"><button class="tb" id="ytBack" title="Zpět o 10 s">−10</button><button class="pri" id="ytPlay" aria-label="Přehrát">▶</button><button class="tb" id="ytFwd" title="Dopředu o 10 s">+10</button><span id="ytTime" class="mut">0:00 / 0:00</span></div>
+            <input type="range" id="ytSeek" min="0" max="1" value="0" aria-label="Pozice v písničce">
+            <div class="ytc"><label class="mini" title="Hlasitost">🔊 <input type="range" id="ytVol" min="0" max="100" aria-label="Hlasitost"></label><select id="ytRate" title="Rychlost přehrávání" aria-label="Rychlost přehrávání"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option></select><a id="ytLink" class="mut" target="_blank" rel="noopener">YouTube ↗</a></div>
+          </div>
           <div class="smet">
             <h2>Metronom</h2>
             <div class="smrow"><button class="tb" id="smDn" aria-label="Pomaleji">−</button><div class="smbpm"><b id="smBpm">100</b><small>BPM</small></div><button class="tb" id="smUp" aria-label="Rychleji">+</button>
@@ -1151,7 +1169,7 @@ const EXT=/\.(txt|cho|chopro|chordpro)$/i;
 const norm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function split(n){const b=n.replace(EXT,'');const i=b.indexOf(' - ');return i>0?{n,artist:b.slice(0,i).trim(),title:b.slice(i+3).trim()}:{n,artist:'',title:b}}
 function serialize(s){
-  return `{title: ${s.title||'Bez názvu'}}\n`+(s.artist?`{artist: ${s.artist}}\n`:'')+`{capo: ${s.c||0}}\n{transpose: ${s.t||0}}\n`+(s.speed?`{scroll: ${s.speed}}\n`:'')+(s.bpm?`{tempo: ${s.bpm}}\n`:'')+(s.dur?`{duration: ${s.dur}}\n`:'')+(s.delay?`{delay: ${s.delay}}\n`:'')+(s.cols?`{columns: ${s.cols}}\n`:'')+(s.hide?`{textonly: 1}\n`:'')+(s.body||'').replace(/\s+$/,'')+'\n';
+  return `{title: ${s.title||'Bez názvu'}}\n`+(s.artist?`{artist: ${s.artist}}\n`:'')+`{capo: ${s.c||0}}\n{transpose: ${s.t||0}}\n`+(s.speed?`{scroll: ${s.speed}}\n`:'')+(s.bpm?`{tempo: ${s.bpm}}\n`:'')+(s.dur?`{duration: ${s.dur}}\n`:'')+(s.delay?`{delay: ${s.delay}}\n`:'')+(s.cols?`{columns: ${s.cols}}\n`:'')+(s.hide?`{textonly: 1}\n`:'')+(s.yt?`{youtube: ${s.yt}}\n`:'')+(s.body||'').replace(/\s+$/,'')+'\n';
 }
 function parseBook(text,fallback){
   const songs=[];let s=null;
@@ -1172,11 +1190,12 @@ function parseBook(text,fallback){
       else if(k==='delay')s.delay=parseInt(v)||0;
       else if(k==='columns')s.cols=Math.max(0,Math.min(4,parseInt(v)||0));
       else if(k==='textonly')s.hide=v.trim()!=='0';
+      else if(k==='youtube'||k==='yt')s.yt=v.trim();
       else s.lines.push(l);
       continue}
     s.lines.push(l);
   }
-  const out=songs.map(x=>{while(x.lines.length&&!x.lines[0].trim())x.lines.shift();return{title:x.title,artist:x.artist,c:x.c,t:x.t,speed:x.speed||null,bpm:x.bpm||null,dur:x.dur||null,delay:x.delay||0,cols:x.cols||0,hide:!!x.hide,meta:!!x.meta,body:x.lines.join('\n').replace(/\s+$/,'')}}).filter(x=>x.body||x.title);
+  const out=songs.map(x=>{while(x.lines.length&&!x.lines[0].trim())x.lines.shift();return{title:x.title,artist:x.artist,c:x.c,t:x.t,speed:x.speed||null,bpm:x.bpm||null,dur:x.dur||null,delay:x.delay||0,cols:x.cols||0,hide:!!x.hide,yt:x.yt||'',meta:!!x.meta,body:x.lines.join('\n').replace(/\s+$/,'')}}).filter(x=>x.body||x.title);
   if(out.length===1&&!out[0].title){const b=fallback.replace(EXT,'');const p=b.split(' - ');if(p.length>1&&!out[0].artist){out[0].artist=p.shift().trim();out[0].title=p.join(' - ').trim()}else out[0].title=b}
   out.forEach((x,i)=>{if(!x.title)x.title=fallback.replace(EXT,'')+' '+(i+1)});
   return out;
@@ -1823,6 +1842,7 @@ async function openSong(bid,file){
   $('#listView').hidden=true;$('#songView').hidden=false;window.scrollTo(0,0);
 }
 function showSong(s){
+  ytShow(s.yt);
   loading=true;song=s;editing=false;$('#editBox').hidden=true;$('#editBtn').setAttribute('aria-pressed','false');
   const saved=load('kapo-songs',{})[s.bid+'|'+s.file]||load('kapo-songs',{})[s.file];
   if(!s.meta&&saved){s.t=saved.t;s.c=saved.c;s.speed=saved.speed||s.speed;s.bpm=saved.bpm||s.bpm;s.dur=saved.dur||s.dur;s.delay=saved.delay??s.delay;s.cols=saved.cols??s.cols;s.hide=saved.hide??s.hide}
@@ -1903,14 +1923,14 @@ $('#hide').onclick=()=>{st.hide=!st.hide;update()};
 $('#print').onclick=()=>{try{window.print()}catch(e){}};
 $('#back').onclick=()=>guard(()=>{stopScroll();if(editing&&!song.file){song=null}$('#songView').hidden=true;$('#listView').hidden=false;renderList();renderQuick()});
 // editing
-let eSnap='';const eNow=()=>[$('#eTitle').value,$('#eArtist').value,$('#eBody').value].join('\u0001');
+let eSnap='';const eNow=()=>[$('#eTitle').value,$('#eArtist').value,$('#eYt').value,$('#eBody').value].join('\u0001');
 const dirty=()=>editing&&eNow()!==eSnap;
 let pendingGo=null;
 function guard(go){if(!dirty()){go();return}pendingGo=go;openModal('unsavedModal')}
 $('#unsSave').onclick=async()=>{$('#unsavedModal').hidden=true;if(await doSave()){const g=pendingGo;pendingGo=null;g&&g()}};
 $('#unsDrop').onclick=()=>{$('#unsavedModal').hidden=true;const g=pendingGo;pendingGo=null;if(song&&song.file)endEdit();else editing=false;g&&g()};
 addEventListener('beforeunload',e=>{if(dirty()){e.preventDefault();e.returnValue=''}});
-function startEdit(){editing=true;$('#editBox').hidden=false;$('#editBtn').setAttribute('aria-pressed','true');$('#eTitle').value=song.title||'';$('#eArtist').value=song.artist||'';$('#eBody').value=song.body||'';$('#eDel').hidden=!song.file;delete $('#eDel').dataset.ok;$('#eDel').textContent='Smazat písničku';delete $('#eSave').dataset.ok;update();eSnap=eNow();
+function startEdit(){editing=true;$('#editBox').hidden=false;$('#editBtn').setAttribute('aria-pressed','true');$('#eTitle').value=song.title||'';$('#eArtist').value=song.artist||'';$('#eYt').value=song.yt||'';$('#eBody').value=song.body||'';$('#eDel').hidden=!song.file;delete $('#eDel').dataset.ok;$('#eDel').textContent='Smazat písničku';delete $('#eSave').dataset.ok;update();eSnap=eNow();
   if(!song.body)eMode='text';setEMode(eMode);if(eMode==='text')$('#eBody').focus()}
 function endEdit(){editing=false;$('#editBox').hidden=true;$('#editBtn').setAttribute('aria-pressed','false');update()}
 $('#editBtn').onclick=()=>editing?endEdit():startEdit();
@@ -1925,14 +1945,15 @@ async function doSave(){
   if(!title){smsg('Doplň název písničky.');$('#eTitle').focus();return false}
   const fn=fname(title,artist);
   if(fn!==song.file&&(b.songs||[]).includes(fn)&&$('#eSave').dataset.ok!==fn){$('#eSave').dataset.ok=fn;smsg('Písnička s tímhle názvem už ve Skladbách je – klikni na Uložit znovu a přepíše se.');return false}
-  const s={title,artist,body:$('#eBody').value,t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay,cols:st.fCols||0,hide:!!st.hide};
+  const yt=$('#eYt').value.trim();if(yt&&!ytId(yt)){smsg('Odkaz na YouTube nevypadá správně – zkopíruj adresu videa (youtube.com/watch?v=… nebo youtu.be/…).');$('#eYt').focus();return false}
+  const s={title,artist,yt,body:$('#eBody').value,t:st.t,c:st.c,speed:st.speed,bpm:st.bpm,dur:st.dur,delay:st.delay,cols:st.fCols||0,hide:!!st.hide};
   try{
     await writeSong(b,fn,serialize(s));
     if(song.file&&song.file!==fn){try{await delSong(b,song.file)}catch(e){}
       const ok=song.bid+'|'+song.file,nk=song.bid+'|'+fn;if(stats.songs[ok]){stats.songs[nk]=stats.songs[ok];delete stats.songs[ok];saveStats()}renameKey(ok,nk)}
     if(!song.file&&curList)addToList(curList,b.id+'|'+fn);
     song.bid=b.id;Object.assign(song,s,{file:fn});st.cur=song.bid+'|'+fn;save();
-    await refreshBook();endEdit();smsg('Uloženo.');return true;
+    await refreshBook();endEdit();ytShow(song.yt);smsg('Uloženo.');return true;
   }catch(e){smsg('Uložení selhalo: '+e.message);return false}
 }
 $('#eSave').onclick=()=>doSave();
@@ -2377,6 +2398,49 @@ function renderFocus(){
   page.style.columnCount=best.cols;page.classList.toggle('loose',best.loose);lastW=-1;tryFs(best.cols,best.fs);
   if(!st.fCols)$('#fCols').textContent='Sloupce: auto ('+best.cols+')';
 }
+// ---- přehrávač z YouTube ----
+function ytId(u){u=String(u||'').trim();if(!u)return null;if(/^[\w-]{11}$/.test(u))return{id:u,start:0};
+  try{const x=new URL(u.startsWith('http')?u:'https://'+u);let id=null;const h=x.hostname.replace(/^www\.|^m\.|^music\./,'');
+    if(h==='youtu.be')id=x.pathname.slice(1,12);else if(/youtube(-nocookie)?\.com$/.test(h))id=x.searchParams.get('v')||(x.pathname.match(/\/(?:embed|shorts|live|v)\/([\w-]{11})/)||[])[1];
+    if(!id||!/^[\w-]{11}$/.test(id))return null;const t=x.searchParams.get('t')||x.searchParams.get('start')||'';
+    const m=t.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s?)?$/);const start=m?(+m[1]||0)*3600+(+m[2]||0)*60+(+m[3]||0):0;return{id,start}}catch(e){return null}}
+let ytP=null,ytReady=false,ytWant=null,ytApi=null;
+function ytLoadApi(){if(ytApi)return ytApi;ytApi=new Promise((ok,ko)=>{if(window.YT&&YT.Player)return ok();const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();ok()};
+  const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';sc.onerror=()=>{ytApi=null;ko(new Error('YouTube se nepodařilo načíst (jsi online?)'))};document.head.appendChild(sc)});return ytApi}
+const ytFmt=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function ytMsg(t){$('#ytMsg').textContent=t||'';$('#ytMsg').hidden=!t}
+async function ytShow(url){
+  const v=ytId(url);$('#ytBox').hidden=!v;ytWant=v;
+  if(!v){if(ytP&&ytReady)try{ytP.pauseVideo()}catch(e){}return}
+  $('#ytLink').href='https://www.youtube.com/watch?v='+v.id+(v.start?'&t='+v.start+'s':'');ytMsg('');ytUI(0,0,false);
+  if(location.protocol==='file:'){ytMsg('Přehrávač funguje v nainstalované aplikaci (z webu), ne ze souboru – použij odkaz YouTube ↗.');return}
+  try{await ytLoadApi()}catch(e){ytMsg(e.message);return}
+  if(ytWant!==v)return;
+  if(ytP&&ytReady){ytP.cueVideoById({videoId:v.id,startSeconds:v.start});ytP.setVolume(st.ytVol??80);return}
+  if(ytP)return;
+  ytP=new YT.Player('ytFrame',{host:'https://www.youtube-nocookie.com',videoId:v.id,width:'100%',height:'100%',
+    playerVars:{playsinline:1,rel:0,modestbranding:1,start:v.start,origin:location.origin},
+    events:{onReady:()=>{ytReady=true;ytP.setVolume(st.ytVol??80);if(ytWant&&ytWant.id!==v.id)ytP.cueVideoById({videoId:ytWant.id,startSeconds:ytWant.start})},
+      onStateChange:e=>ytUI(null,null,e.data===1||e.data===3),
+      onError:e=>ytMsg({2:'Odkaz na video je chybný.',5:'Video nejde přehrát.',100:'Video neexistuje nebo je soukromé.',101:'Autor nepovolil přehrávání mimo YouTube – použij odkaz YouTube ↗.',150:'Autor nepovolil přehrávání mimo YouTube – použij odkaz YouTube ↗.',153:'Přehrávač se nepodařilo spustit – zkus odkaz YouTube ↗.'}[e.data]||'Video nejde přehrát.')}});
+}
+function ytUI(cur,dur,playing){
+  if(ytP&&ytReady){try{cur=cur??ytP.getCurrentTime();dur=dur||ytP.getDuration();if(playing==null)playing=ytP.getPlayerState()===1}catch(e){}}
+  $('#ytPlay').textContent=playing?'⏸':'▶';$('#ytPlay').setAttribute('aria-label',playing?'Pozastavit':'Přehrát');$('#ytPlay').setAttribute('aria-pressed',!!playing);
+  if(!ytSeeking){$('#ytSeek').max=Math.max(1,Math.floor(dur||0));$('#ytSeek').value=Math.floor(cur||0)}
+  $('#ytTime').textContent=ytFmt(cur)+' / '+ytFmt(dur);
+}
+let ytSeeking=false;
+setInterval(()=>{if(!ytP||!ytReady||$('#ytBox').hidden)return;
+  if((st.tab!=='books'||$('#songView').hidden)){try{if(ytP.getPlayerState()===1)ytP.pauseVideo()}catch(e){}return}
+  ytUI()},500);
+$('#ytPlay').onclick=()=>{if(!ytP||!ytReady)return;ytP.getPlayerState()===1?ytP.pauseVideo():ytP.playVideo()};
+$('#ytBack').onclick=()=>{if(ytP&&ytReady)ytP.seekTo(Math.max(0,ytP.getCurrentTime()-10),true)};
+$('#ytFwd').onclick=()=>{if(ytP&&ytReady)ytP.seekTo(ytP.getCurrentTime()+10,true)};
+$('#ytSeek').addEventListener('input',()=>{ytSeeking=true;$('#ytTime').textContent=ytFmt(+$('#ytSeek').value)+' / '+ytFmt(+$('#ytSeek').max)});
+$('#ytSeek').addEventListener('change',()=>{ytSeeking=false;if(ytP&&ytReady)ytP.seekTo(+$('#ytSeek').value,true)});
+$('#ytVol').value=st.ytVol??80;$('#ytVol').addEventListener('input',()=>{st.ytVol=+$('#ytVol').value;save();if(ytP&&ytReady)ytP.setVolume(st.ytVol)});
+$('#ytRate').onchange=()=>{if(ytP&&ytReady)ytP.setPlaybackRate(+$('#ytRate').value)};
 function openFocus(){if(running||tapPaused)stopScroll();document.body.classList.add('focusOn');$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function closeFocus(){if(running||tapPaused)stopScroll();document.body.classList.remove('focusOn');$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
@@ -2529,8 +2593,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.40',APP_DATE='5. 12. 2026';
+const APP_VERSION='1.41',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.41','6. 12. 2026','Přehrávač z YouTube: u písničky vlož v Upravit odkaz na video a vpravo nad metronomem ji přehraješ (pauza, ±10 s, hlasitost, zpomalení).'],
  ['1.40','6. 12. 2026','Režim soustředění: rychlost posunu (− / posuvník / +) přímo v liště, mění se i během hraní.'],
  ['1.39','6. 12. 2026','Režim soustředění (1 sloupec): velikost písma A− / A+ a „Začít za“ přímo v liště.'],
  ['1.38','6. 12. 2026','Odpočet posunu je malý v rohu a nezakrývá text; v režimu soustředění s 1 sloupcem jde auto posun (▶ Posun, klik do textu pozastaví); pořadí 1 / 187 je uprostřed.'],
