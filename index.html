@@ -269,10 +269,10 @@ body.focusOn .countdown{bottom:auto;top:58px}
 /* kompaktní auto posun */
 .auto{padding:6px 10px;gap:6px 12px;margin-top:10px}
 .auto .play{min-height:38px;padding:0 14px}
-.auto .spd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.auto .spd{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;flex:1 1 300px;min-width:0}
 .auto .spd>.row{margin:0!important}
 .auto .seg.sm button{min-height:34px}
-.auto #spdBox:not([hidden]){display:flex;align-items:center;gap:10px;flex:1 1 220px}
+.auto #spdBox:not([hidden]){display:flex;align-items:center;gap:10px;flex:1 1 300px;min-width:0}
 .auto #spdBox .spdh{gap:8px;flex:none}.auto #spdBox .spdl{display:none}
 .auto #spdBox input[type=range]{flex:1;min-width:120px}
 .auto #durBox .mut{display:none}
@@ -2595,8 +2595,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.42',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.43',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.43','6. 12. 2026','Oprava: lišta Auto posun už nepřesahuje rámeček.'],
  ['1.42','6. 12. 2026','„Začít za“ – libovolný počet sekund (napiš číslo nebo vyber z nabídky), i v režimu soustředění.'],
  ['1.41','6. 12. 2026','Přehrávač z YouTube: u písničky vlož v Upravit odkaz na video a vpravo nad metronomem ji přehraješ (pauza, ±10 s, hlasitost, zpomalení).'],
  ['1.40','6. 12. 2026','Režim soustředění: rychlost posunu (− / posuvník / +) přímo v liště, mění se i během hraní.'],
