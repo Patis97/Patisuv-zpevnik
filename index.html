@@ -329,6 +329,7 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .fpage.fscroll{overflow:auto;scroll-behavior:auto;columns:auto!important;column-count:auto!important}
 #fOne{display:inline-flex;align-items:center;gap:6px}#fOne[hidden]{display:none}.fval{min-width:3.2ch;text-align:center;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .fdl{display:inline-flex;align-items:center;gap:6px;margin-left:6px}.fdl input[type=range]{width:110px;accent-color:var(--red)}.fdl button{min-width:30px}
+.secin{width:86px;font:inherit;font-weight:700;padding:6px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:center}
 .fdl select{font:inherit;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
 #fPlay[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
 .fside{pointer-events:auto;max-width:100%;display:grid;gap:1px;text-align:left;padding:8px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;cursor:pointer;opacity:.5;transition:opacity .2s;box-shadow:0 8px 20px -12px #0007}
@@ -716,7 +717,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
             <button id="play" class="play" aria-pressed="false">▶ Auto posun</button>
             <div class="spd">
               <div class="row" style="gap:8px;margin-bottom:6px"><div class="seg sm" id="smode"><button data-v="dur">Podle délky písně</button><button data-v="speed">Podle rychlosti</button></div>
-                <label class="mini">Začít za <select id="delay"><option value="0">hned</option><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label></div>
+                <label class="mini">Začít za <input type="number" class="secin" id="delay" min="0" max="600" step="1" inputmode="numeric" list="delayList" title="0 = hned; napiš libovolný počet sekund" aria-label="Začít za (sekund)"> s<datalist id="delayList"><option value="0"><option value="5"><option value="10"><option value="15"><option value="20"><option value="30"><option value="45"><option value="60"></datalist></label></div>
               <div id="durBox"><label class="mini">Písnička trvá <input id="dur" class="durin" placeholder="3:30" inputmode="numeric" aria-label="Délka písničky (minuty:sekundy)"></label> <span class="mut" style="font-size:13px">– posun dojede na konec přesně za tuhle dobu</span></div>
               <div id="spdBox" hidden>
                 <div class="spdh"><label for="speed">Rychlost posunu</label><output id="spdVal">40</output></div>
@@ -977,7 +978,7 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
 <div id="focus" hidden role="dialog" aria-label="Režim soustředění">
   <div class="fnav np"><button id="fPrevS" class="fside"></button><span class="fpos" id="fPos"></span><button id="fNextS" class="fside"></button></div>
   <div class="fbar"><b id="fTitle"></b><span id="fInfo"></span>
-    <div class="fbtn"><span class="fmet"><i id="fDot"></i><button id="fMet" title="Metronom">♩ <span id="fBpm">100</span></button></span><span class="fone" id="fOne" hidden><button id="fFsM" title="Menší písmo">A−</button><span id="fFsV" class="fval"></span><button id="fFsP" title="Větší písmo">A+</button><label class="fdl" title="Rychlost posunu – mění se i během hraní">Rychlost <button id="fSpM" title="Pomaleji">−</button><input type="range" id="fSpeed" min="1" max="100" aria-label="Rychlost posunu"><span id="fSpV" class="fval"></span><button id="fSpP" title="Rychleji">+</button></label><label class="fdl" title="Za kolik sekund se posun rozjede">Začít za <select id="fDelay"><option value="0">hned</option><option value="5">5 s</option><option value="10">10 s</option><option value="15">15 s</option><option value="20">20 s</option><option value="30">30 s</option></select></label></span><button id="fPlay" hidden title="Auto posun (jen při 1 sloupci) – klik do textu pozastaví">▶ Posun</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
+    <div class="fbtn"><span class="fmet"><i id="fDot"></i><button id="fMet" title="Metronom">♩ <span id="fBpm">100</span></button></span><span class="fone" id="fOne" hidden><button id="fFsM" title="Menší písmo">A−</button><span id="fFsV" class="fval"></span><button id="fFsP" title="Větší písmo">A+</button><label class="fdl" title="Rychlost posunu – mění se i během hraní">Rychlost <button id="fSpM" title="Pomaleji">−</button><input type="range" id="fSpeed" min="1" max="100" aria-label="Rychlost posunu"><span id="fSpV" class="fval"></span><button id="fSpP" title="Rychleji">+</button></label><label class="fdl" title="Za kolik sekund se posun rozjede">Začít za <input type="number" class="secin" id="fDelay" min="0" max="600" step="1" inputmode="numeric" list="delayList" title="0 = hned; napiš libovolný počet sekund" aria-label="Začít za (sekund)"> s</label></span><button id="fPlay" hidden title="Auto posun (jen při 1 sloupci) – klik do textu pozastaví">▶ Posun</button><button id="fCols">Sloupce: auto</button><button id="fHide">Jen text</button><button id="fClose">Zavřít ✕</button></div></div>
   <div class="fpage" id="fPage"></div>
 </div>
 <script>
@@ -2271,7 +2272,8 @@ function syncScrollUI(){segSet('#smode',st.smode);$('#durBox').hidden=st.smode!=
 setSpeed(st.speed);syncScrollUI();
 speed.addEventListener('input',()=>{setSpeed(speed.value);settingsChanged()});
 $('#smode').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.smode=b.dataset.v;save();syncScrollUI()};
-$('#delay').onchange=()=>{st.delay=+$('#delay').value||0;save();settingsChanged()};
+const delayVal=el=>{const v=Math.max(0,Math.min(600,Math.round(+el.value)||0));el.value=v;return v};
+$('#delay').onchange=()=>{st.delay=delayVal($('#delay'));$('#fDelay').value=st.delay;save();settingsChanged()};
 $('#dur').addEventListener('change',()=>{st.dur=parseDur($('#dur').value);$('#dur').value=fmtDur(st.dur);save();settingsChanged();if(running)startScroll(true)});
 const scroller=()=>out;
 const inFocus=()=>!$('#focus').hidden,box=()=>inFocus()?$('#fPage'):out;
@@ -2321,7 +2323,7 @@ $('#fFsV').ondblclick=()=>{st.fFs=0;save();renderFocus()};
 function fSpUI(){$('#fSpeed').value=st.speed;$('#fSpV').textContent=st.speed}
 function fSp(v){setSpeed(v);if(st.smode!=='speed'){st.smode='speed';save();syncScrollUI()}fSpUI();settingsChanged()}
 $('#fSpeed').addEventListener('input',()=>fSp($('#fSpeed').value));$('#fSpM').onclick=()=>fSp(st.speed-5);$('#fSpP').onclick=()=>fSp(st.speed+5);
-$('#fDelay').onchange=()=>{st.delay=+$('#fDelay').value||0;$('#delay').value=String(st.delay);save();settingsChanged()};
+$('#fDelay').onchange=()=>{st.delay=delayVal($('#fDelay'));$('#delay').value=String(st.delay);save();settingsChanged()};
 function fPlaySync(){const b=$('#fPlay');b.setAttribute('aria-pressed',play.getAttribute('aria-pressed'));b.textContent=play.textContent.replace('Auto posun','Posun')}
 new MutationObserver(fPlaySync).observe(play,{childList:true,characterData:true,subtree:true,attributes:true});
 
@@ -2593,8 +2595,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.41',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.42',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.42','6. 12. 2026','„Začít za“ – libovolný počet sekund (napiš číslo nebo vyber z nabídky), i v režimu soustředění.'],
  ['1.41','6. 12. 2026','Přehrávač z YouTube: u písničky vlož v Upravit odkaz na video a vpravo nad metronomem ji přehraješ (pauza, ±10 s, hlasitost, zpomalení).'],
  ['1.40','6. 12. 2026','Režim soustředění: rychlost posunu (− / posuvník / +) přímo v liště, mění se i během hraní.'],
  ['1.39','6. 12. 2026','Režim soustředění (1 sloupec): velikost písma A− / A+ a „Začít za“ přímo v liště.'],
