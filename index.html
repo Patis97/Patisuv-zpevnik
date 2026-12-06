@@ -340,13 +340,8 @@ details.more summary{cursor:pointer;font-weight:600;font-size:14px;padding:4px 0
 .fside[hidden]{display:none}
 .ytbox{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
 .ytbox h2{margin:0}
-.ytv{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000;max-height:170px}
+.ytv{aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
 .ytv iframe,#ytFrame{width:100%;height:100%;display:block;border:0}
-.ytc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.ytc .pri{min-width:48px;min-height:40px;font-size:18px;padding:0 12px}.ytc .tb{min-width:44px}
-#ytSeek,#ytVol{accent-color:var(--red)}#ytSeek{width:100%}#ytVol{width:90px}
-#ytRate{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-#ytLink{margin-left:auto;font-size:13px}
 .smet{display:grid;gap:10px;border-top:1px solid var(--line);padding-top:14px}
 .smrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .smbpm{text-align:center;min-width:64px}
@@ -772,9 +767,6 @@ body{background:radial-gradient(1200px 500px at 70% -200px,#2b3f7a 0,transparent
             <h2>Přehrávač</h2>
             <div class="ytv"><div id="ytFrame"></div></div>
             <p class="note" id="ytMsg" hidden></p>
-            <div class="ytc"><button class="tb" id="ytBack" title="Zpět o 10 s">−10</button><button class="pri" id="ytPlay" aria-label="Přehrát">▶</button><button class="tb" id="ytFwd" title="Dopředu o 10 s">+10</button><span id="ytTime" class="mut">0:00 / 0:00</span></div>
-            <input type="range" id="ytSeek" min="0" max="1" value="0" aria-label="Pozice v písničce">
-            <div class="ytc"><label class="mini" title="Hlasitost">🔊 <input type="range" id="ytVol" min="0" max="100" aria-label="Hlasitost"></label><select id="ytRate" title="Rychlost přehrávání" aria-label="Rychlost přehrávání"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option></select><a id="ytLink" class="mut" target="_blank" rel="noopener">YouTube ↗</a></div>
           </div>
           <div class="smet">
             <h2>Metronom</h2>
@@ -2425,35 +2417,19 @@ function ytMsg(t){$('#ytMsg').textContent=t||'';$('#ytMsg').hidden=!t}
 async function ytShow(url){
   const v=ytId(url);$('#ytBox').hidden=!v;ytWant=v;
   if(!v){if(ytP&&ytReady)try{ytP.pauseVideo()}catch(e){}return}
-  $('#ytLink').href='https://www.youtube.com/watch?v='+v.id+(v.start?'&t='+v.start+'s':'');ytMsg('');ytUI(0,0,false);
-  if(location.protocol==='file:'){ytMsg('Přehrávač funguje v nainstalované aplikaci (z webu), ne ze souboru – použij odkaz YouTube ↗.');return}
+  ytMsg('');
+  if(location.protocol==='file:'){ytMsg('Přehrávač funguje v nainstalované aplikaci (z webu), ne ze souboru.');return}
   try{await ytLoadApi()}catch(e){ytMsg(e.message);return}
   if(ytWant!==v)return;
-  if(ytP&&ytReady){ytP.cueVideoById({videoId:v.id,startSeconds:v.start});ytP.setVolume(st.ytVol??80);return}
+  if(ytP&&ytReady){ytP.cueVideoById({videoId:v.id,startSeconds:v.start});return}
   if(ytP)return;
   ytP=new YT.Player('ytFrame',{host:'https://www.youtube-nocookie.com',videoId:v.id,width:'100%',height:'100%',
     playerVars:{playsinline:1,rel:0,modestbranding:1,start:v.start,origin:location.origin},
-    events:{onReady:()=>{ytReady=true;ytP.setVolume(st.ytVol??80);if(ytWant&&ytWant.id!==v.id)ytP.cueVideoById({videoId:ytWant.id,startSeconds:ytWant.start})},
-      onStateChange:e=>ytUI(null,null,e.data===1||e.data===3),
-      onError:e=>ytMsg({2:'Odkaz na video je chybný.',5:'Video nejde přehrát.',100:'Video neexistuje nebo je soukromé.',101:'Autor nepovolil přehrávání mimo YouTube – použij odkaz YouTube ↗.',150:'Autor nepovolil přehrávání mimo YouTube – použij odkaz YouTube ↗.',153:'Přehrávač se nepodařilo spustit – zkus odkaz YouTube ↗.'}[e.data]||'Video nejde přehrát.')}});
+    events:{onReady:()=>{ytReady=true;if(ytWant&&ytWant.id!==v.id)ytP.cueVideoById({videoId:ytWant.id,startSeconds:ytWant.start})},
+      onError:e=>ytMsg({2:'Odkaz na video je chybný.',5:'Video nejde přehrát.',100:'Video neexistuje nebo je soukromé.',101:'Autor nepovolil přehrávání mimo YouTube.',150:'Autor nepovolil přehrávání mimo YouTube.',153:'Přehrávač se nepodařilo spustit.'}[e.data]||'Video nejde přehrát.')}});
 }
-function ytUI(cur,dur,playing){
-  if(ytP&&ytReady){try{cur=cur??ytP.getCurrentTime();dur=dur||ytP.getDuration();if(playing==null)playing=ytP.getPlayerState()===1}catch(e){}}
-  $('#ytPlay').textContent=playing?'⏸':'▶';$('#ytPlay').setAttribute('aria-label',playing?'Pozastavit':'Přehrát');$('#ytPlay').setAttribute('aria-pressed',!!playing);
-  if(!ytSeeking){$('#ytSeek').max=Math.max(1,Math.floor(dur||0));$('#ytSeek').value=Math.floor(cur||0)}
-  $('#ytTime').textContent=ytFmt(cur)+' / '+ytFmt(dur);
-}
-let ytSeeking=false;
 setInterval(()=>{if(!ytP||!ytReady||$('#ytBox').hidden)return;
-  if((st.tab!=='books'||$('#songView').hidden)){try{if(ytP.getPlayerState()===1)ytP.pauseVideo()}catch(e){}return}
-  ytUI()},500);
-$('#ytPlay').onclick=()=>{if(!ytP||!ytReady)return;ytP.getPlayerState()===1?ytP.pauseVideo():ytP.playVideo()};
-$('#ytBack').onclick=()=>{if(ytP&&ytReady)ytP.seekTo(Math.max(0,ytP.getCurrentTime()-10),true)};
-$('#ytFwd').onclick=()=>{if(ytP&&ytReady)ytP.seekTo(ytP.getCurrentTime()+10,true)};
-$('#ytSeek').addEventListener('input',()=>{ytSeeking=true;$('#ytTime').textContent=ytFmt(+$('#ytSeek').value)+' / '+ytFmt(+$('#ytSeek').max)});
-$('#ytSeek').addEventListener('change',()=>{ytSeeking=false;if(ytP&&ytReady)ytP.seekTo(+$('#ytSeek').value,true)});
-$('#ytVol').value=st.ytVol??80;$('#ytVol').addEventListener('input',()=>{st.ytVol=+$('#ytVol').value;save();if(ytP&&ytReady)ytP.setVolume(st.ytVol)});
-$('#ytRate').onchange=()=>{if(ytP&&ytReady)ytP.setPlaybackRate(+$('#ytRate').value)};
+  if(st.tab!=='books'||$('#songView').hidden){try{if(ytP.getPlayerState()===1)ytP.pauseVideo()}catch(e){}}},500);
 function openFocus(){if(running||tapPaused)stopScroll();document.body.classList.add('focusOn');$('#focus').hidden=false;document.body.style.overflow='hidden';renderFocus();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}}
 function closeFocus(){if(running||tapPaused)stopScroll();document.body.classList.remove('focusOn');$('#focus').hidden=true;document.body.style.overflow='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
 $('#focusBtn').onclick=openFocus;$('#fClose').onclick=closeFocus;
@@ -2606,8 +2582,9 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#insta
 $('#installBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#installBtn').hidden=true};
 addEventListener('appinstalled',()=>{$('#installBtn').hidden=true});
 // ---------- version + changelog (bump APP_VERSION with every update) ----------
-const APP_VERSION='1.44',APP_DATE='6. 12. 2026';
+const APP_VERSION='1.45',APP_DATE='6. 12. 2026';
 const CHANGES=[
+ ['1.45','6. 12. 2026','Přehrávač: jen samotný YouTube přehrávač, bez zdvojených tlačítek pod ním.'],
  ['1.44','6. 12. 2026','Auto posun jen podle rychlosti (zrušeno Podle délky písně); Začít za zase jako nabídka s volbou Vlastní… – zadáš sekundy v okně a uloží se k písničce.'],
  ['1.43','6. 12. 2026','Oprava: lišta Auto posun už nepřesahuje rámeček.'],
  ['1.42','6. 12. 2026','„Začít za“ – libovolný počet sekund (napiš číslo nebo vyber z nabídky), i v režimu soustředění.'],
